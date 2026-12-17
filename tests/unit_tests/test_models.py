@@ -9,13 +9,17 @@ from langchain_zerogpu.tools import ALL_TOOL_CLASSES
 
 # Model ids as listed in the `model` enum of the ZeroGPU OpenAPI spec.
 EXPECTED_MODELS = {
-    "zerogpu_chat": "LFM2.5-1.2B-Instruct",
-    "zerogpu_chat_thinking": "LFM2.5-1.2B-Thinking",
     "zerogpu_reason": "gpt-oss-120b",
     "zerogpu_reason_multilingual": "qwen3-30b-a3b-fp8",
     "zerogpu_reason_qwen": "qwen3.6-35b-a3b",
     "zerogpu_reason_glm": "glm-5.3-flash",
     "zerogpu_reason_deepseek": "deepseek-v4.1-flash",
+    "zerogpu_reason_deepseek_1017": "deepseek-v4.1-flash-1017",
+    "zerogpu_reason_mimo": "mimo-v2.6-flash",
+    "zerogpu_reason_inkling": "inkling-2-mini",
+    "zerogpu_reason_bonsai": "ternary-bonsai-2-27b",
+    "zerogpu_reason_gemma": "gemma-4-31b-it",
+    "zerogpu_reason_gemma_26b": "gemma-4-26b-a4b-it",
     "zerogpu_reason_gpt_luna": "gpt-5.6-luna",
     "zerogpu_reason_gpt6_luna": "gpt-6-luna",
     "zerogpu_reason_gpt_mini": "gpt-4.1-mini",
@@ -23,6 +27,7 @@ EXPECTED_MODELS = {
     "zerogpu_moderate": "llama-guard-4-12b",
     "zerogpu_summarize": "llama-3.1-8b-instruct-fast",
     "zerogpu_summarize_3b": "llama-3.2-3b-instruct-fast",
+    "zerogpu_summarize_20b": "gpt-oss-20b",
     "zerogpu_classify_iab": "zlm-v1-iab-classify-edge",
     "zerogpu_classify_iab_enriched": "zlm-v2-iab-classify-edge-enriched",
     "zerogpu_classify_domain": "zlm-v1-iab-domain-classifier",
@@ -48,8 +53,6 @@ def test_every_tool_has_a_pinned_model() -> None:
 def test_model_constants_match_the_api_spec() -> None:
     from langchain_zerogpu import tools
 
-    assert tools.MODEL_CHAT == EXPECTED_MODELS["zerogpu_chat"]
-    assert tools.MODEL_CHAT_THINKING == EXPECTED_MODELS["zerogpu_chat_thinking"]
     assert tools.MODEL_REASON == EXPECTED_MODELS["zerogpu_reason"]
     assert (
         tools.MODEL_REASON_MULTILINGUAL
@@ -58,6 +61,15 @@ def test_model_constants_match_the_api_spec() -> None:
     assert tools.MODEL_REASON_QWEN == EXPECTED_MODELS["zerogpu_reason_qwen"]
     assert tools.MODEL_REASON_GLM == EXPECTED_MODELS["zerogpu_reason_glm"]
     assert tools.MODEL_REASON_DEEPSEEK == EXPECTED_MODELS["zerogpu_reason_deepseek"]
+    assert (
+        tools.MODEL_REASON_DEEPSEEK_1017
+        == EXPECTED_MODELS["zerogpu_reason_deepseek_1017"]
+    )
+    assert tools.MODEL_REASON_MIMO == EXPECTED_MODELS["zerogpu_reason_mimo"]
+    assert tools.MODEL_REASON_INKLING == EXPECTED_MODELS["zerogpu_reason_inkling"]
+    assert tools.MODEL_REASON_BONSAI == EXPECTED_MODELS["zerogpu_reason_bonsai"]
+    assert tools.MODEL_REASON_GEMMA == EXPECTED_MODELS["zerogpu_reason_gemma"]
+    assert tools.MODEL_REASON_GEMMA_26B == EXPECTED_MODELS["zerogpu_reason_gemma_26b"]
     assert tools.MODEL_REASON_GPT_LUNA == EXPECTED_MODELS["zerogpu_reason_gpt_luna"]
     assert tools.MODEL_REASON_GPT6_LUNA == EXPECTED_MODELS["zerogpu_reason_gpt6_luna"]
     assert tools.MODEL_REASON_GPT_MINI == EXPECTED_MODELS["zerogpu_reason_gpt_mini"]
@@ -65,6 +77,7 @@ def test_model_constants_match_the_api_spec() -> None:
     assert tools.MODEL_MODERATE == EXPECTED_MODELS["zerogpu_moderate"]
     assert tools.MODEL_SUMMARIZE == EXPECTED_MODELS["zerogpu_summarize"]
     assert tools.MODEL_SUMMARIZE_3B == EXPECTED_MODELS["zerogpu_summarize_3b"]
+    assert tools.MODEL_SUMMARIZE_20B == EXPECTED_MODELS["zerogpu_summarize_20b"]
     assert tools.MODEL_IAB == EXPECTED_MODELS["zerogpu_classify_iab"]
     assert tools.MODEL_IAB_ENRICHED == EXPECTED_MODELS["zerogpu_classify_iab_enriched"]
     assert tools.MODEL_IAB_DOMAIN == EXPECTED_MODELS["zerogpu_classify_domain"]

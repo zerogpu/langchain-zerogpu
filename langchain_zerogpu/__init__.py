@@ -10,7 +10,7 @@ This package exposes the ZeroGPU task models -- chat, reasoning, moderation,
 summarization, classification, routing decisions, signal / entity / JSON
 extraction, and PII extraction / redaction -- as first-class LangChain
 :class:`~langchain_core.tools.BaseTool` subclasses, plus a
-:class:`ZeroGPUToolkit` that bundles all 26 behind a single shared
+:class:`ZeroGPUToolkit` that bundles all 31 behind a single shared
 client.
 """
 
@@ -21,8 +21,6 @@ from importlib.metadata import PackageNotFoundError, version
 from langchain_zerogpu._client import ZeroGPUAuthError, ZeroGPUClient, ZeroGPUError
 from langchain_zerogpu.toolkit import ZeroGPUToolkit
 from langchain_zerogpu.tools import (
-    ZeroGPUChatThinkingTool,
-    ZeroGPUChatTool,
     ZeroGPUClassifyDomainTool,
     ZeroGPUClassifyIABEnrichedTool,
     ZeroGPUClassifyIABTool,
@@ -35,17 +33,24 @@ from langchain_zerogpu.tools import (
     ZeroGPUExtractPIITool,
     ZeroGPUExtractSignalsTool,
     ZeroGPUModerateTool,
+    ZeroGPUReasonBonsaiTool,
+    ZeroGPUReasonDeepseek1017Tool,
     ZeroGPUReasonDeepseekTool,
+    ZeroGPUReasonGemma26BTool,
+    ZeroGPUReasonGemmaTool,
     ZeroGPUReasonGLMTool,
     ZeroGPUReasonGPT6LunaTool,
     ZeroGPUReasonGPTLunaTool,
     ZeroGPUReasonGPTMiniTool,
     ZeroGPUReasonGPTNanoTool,
+    ZeroGPUReasonInklingTool,
+    ZeroGPUReasonMimoTool,
     ZeroGPUReasonMultilingualTool,
     ZeroGPUReasonQwenTool,
     ZeroGPUReasonTool,
     ZeroGPURedactPIITool,
     ZeroGPUSummarize3BTool,
+    ZeroGPUSummarize20BTool,
     ZeroGPUSummarizeTool,
 )
 
@@ -58,13 +63,17 @@ except PackageNotFoundError:  # pragma: no cover - running from a source tree
     __version__ = "0.0.0"
 
 __all__ = [
-    "ZeroGPUChatTool",
-    "ZeroGPUChatThinkingTool",
     "ZeroGPUReasonTool",
     "ZeroGPUReasonMultilingualTool",
     "ZeroGPUReasonQwenTool",
     "ZeroGPUReasonGLMTool",
     "ZeroGPUReasonDeepseekTool",
+    "ZeroGPUReasonDeepseek1017Tool",
+    "ZeroGPUReasonMimoTool",
+    "ZeroGPUReasonInklingTool",
+    "ZeroGPUReasonBonsaiTool",
+    "ZeroGPUReasonGemmaTool",
+    "ZeroGPUReasonGemma26BTool",
     "ZeroGPUReasonGPTLunaTool",
     "ZeroGPUReasonGPT6LunaTool",
     "ZeroGPUReasonGPTMiniTool",
@@ -72,6 +81,7 @@ __all__ = [
     "ZeroGPUModerateTool",
     "ZeroGPUSummarizeTool",
     "ZeroGPUSummarize3BTool",
+    "ZeroGPUSummarize20BTool",
     "ZeroGPUClassifyIABTool",
     "ZeroGPUClassifyIABEnrichedTool",
     "ZeroGPUClassifyDomainTool",

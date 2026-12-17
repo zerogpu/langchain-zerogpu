@@ -10,8 +10,6 @@ from langchain_core.tools import BaseTool
 from langchain_tests.unit_tests import ToolsUnitTests
 
 from langchain_zerogpu import (
-    ZeroGPUChatThinkingTool,
-    ZeroGPUChatTool,
     ZeroGPUClassifyDomainTool,
     ZeroGPUClassifyIABEnrichedTool,
     ZeroGPUClassifyIABTool,
@@ -24,17 +22,24 @@ from langchain_zerogpu import (
     ZeroGPUExtractPIITool,
     ZeroGPUExtractSignalsTool,
     ZeroGPUModerateTool,
+    ZeroGPUReasonBonsaiTool,
+    ZeroGPUReasonDeepseek1017Tool,
     ZeroGPUReasonDeepseekTool,
+    ZeroGPUReasonGemma26BTool,
+    ZeroGPUReasonGemmaTool,
     ZeroGPUReasonGLMTool,
     ZeroGPUReasonGPT6LunaTool,
     ZeroGPUReasonGPTLunaTool,
     ZeroGPUReasonGPTMiniTool,
     ZeroGPUReasonGPTNanoTool,
+    ZeroGPUReasonInklingTool,
+    ZeroGPUReasonMimoTool,
     ZeroGPUReasonMultilingualTool,
     ZeroGPUReasonQwenTool,
     ZeroGPUReasonTool,
     ZeroGPURedactPIITool,
     ZeroGPUSummarize3BTool,
+    ZeroGPUSummarize20BTool,
     ZeroGPUSummarizeTool,
 )
 
@@ -50,26 +55,6 @@ class _ZeroGPUToolUnitTests(ToolsUnitTests):
     @property
     def tool_constructor_params(self) -> dict[str, Any]:
         return dict(_CONSTRUCTOR_PARAMS)
-
-
-class TestZeroGPUChatToolUnit(_ZeroGPUToolUnitTests):
-    @property
-    def tool_constructor(self) -> type[BaseTool]:
-        return ZeroGPUChatTool
-
-    @property
-    def tool_invoke_params_example(self) -> dict[str, Any]:
-        return {"text": "Say hello in one word."}
-
-
-class TestZeroGPUChatThinkingToolUnit(_ZeroGPUToolUnitTests):
-    @property
-    def tool_constructor(self) -> type[BaseTool]:
-        return ZeroGPUChatThinkingTool
-
-    @property
-    def tool_invoke_params_example(self) -> dict[str, Any]:
-        return {"text": "Is 17 prime? Think it through."}
 
 
 class TestZeroGPUReasonToolUnit(_ZeroGPUToolUnitTests):
@@ -120,6 +105,66 @@ class TestZeroGPUReasonDeepseekToolUnit(_ZeroGPUToolUnitTests):
     @property
     def tool_invoke_params_example(self) -> dict[str, Any]:
         return {"text": "Plan the steps to migrate this service to async I/O."}
+
+
+class TestZeroGPUReasonDeepseek1017ToolUnit(_ZeroGPUToolUnitTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonDeepseek1017Tool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Explain latency versus throughput in two sentences."}
+
+
+class TestZeroGPUReasonMimoToolUnit(_ZeroGPUToolUnitTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonMimoTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Explain why the sky looks blue, in two sentences."}
+
+
+class TestZeroGPUReasonInklingToolUnit(_ZeroGPUToolUnitTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonInklingTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Write a short, friendly reply asking how to reset a password."}
+
+
+class TestZeroGPUReasonBonsaiToolUnit(_ZeroGPUToolUnitTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonBonsaiTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Write a Python palindrome check that ignores case."}
+
+
+class TestZeroGPUReasonGemmaToolUnit(_ZeroGPUToolUnitTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonGemmaTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Explain what a context window is, in two sentences."}
+
+
+class TestZeroGPUReasonGemma26BToolUnit(_ZeroGPUToolUnitTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonGemma26BTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Write a haiku about autumn rain."}
 
 
 class TestZeroGPUReasonGPTLunaToolUnit(_ZeroGPUToolUnitTests):
@@ -186,6 +231,16 @@ class TestZeroGPUSummarize3BToolUnit(_ZeroGPUToolUnitTests):
     @property
     def tool_constructor(self) -> type[BaseTool]:
         return ZeroGPUSummarize3BTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "A long passage that needs condensing into a TL;DR."}
+
+
+class TestZeroGPUSummarize20BToolUnit(_ZeroGPUToolUnitTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUSummarize20BTool
 
     @property
     def tool_invoke_params_example(self) -> dict[str, Any]:

@@ -5,6 +5,68 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-17
+
+Model catalog sync. The ZeroGPU API no longer serves the two LFM2.5 nano chat
+models, so `ZeroGPUChatTool` and `ZeroGPUChatThinkingTool` — which failed on
+every call — are gone. Seven models the API has added since the last sync now
+have tools: a pinned DeepSeek V4.1 Flash snapshot, Xiaomi's MiMo-V2.6-Flash,
+Thinking Machines Lab's Inkling 2 Mini, PrismML's Bonsai 2, two Gemma 4 models,
+and `gpt-oss-20b` as a summarizer. Several cost comparisons that agents route
+on no longer held and have been corrected. Tool names and outputs are unchanged
+apart from the notes below.
+
+### Added
+
+- `ZeroGPUReasonDeepseek1017Tool` (`zerogpu_reason_deepseek_1017`) calls
+  `deepseek-v4.1-flash-1017`, a pinned snapshot of DeepSeek V4.1 Flash so
+  outputs stay stable, with the same 1M-token context and price per token as
+  `ZeroGPUReasonDeepseekTool`.
+- `ZeroGPUReasonMimoTool` (`zerogpu_reason_mimo`) calls `mimo-v2.6-flash`,
+  Xiaomi's open-source 309B foundation model, for everyday chat, long-document
+  analysis, and agentic tool use over a 1M-token context.
+- `ZeroGPUReasonInklingTool` (`zerogpu_reason_inkling`) calls
+  `inkling-2-mini`, an open-weight multimodal mixture-of-experts model (3.4B of
+  26.4B parameters active) with a 1M-token context. It is now the cheapest
+  reasoning tool per token, at half `glm-5.3-flash`'s price per input token.
+- `ZeroGPUReasonBonsaiTool` (`zerogpu_reason_bonsai`) calls
+  `ternary-bonsai-2-27b`, PrismML's 27B reasoning model for coding,
+  mathematics, and tool calling over a 262K-token context.
+- `ZeroGPUReasonGemmaTool` (`zerogpu_reason_gemma`) calls `gemma-4-31b-it`,
+  Google DeepMind's 31B dense multimodal Gemma 4 model, over a 262K-token
+  context.
+- `ZeroGPUReasonGemma26BTool` (`zerogpu_reason_gemma_26b`) calls
+  `gemma-4-26b-a4b-it`, the instruction-tuned Gemma 4 mixture-of-experts model
+  (25.2B parameters), at half `gemma-4-31b-it`'s price per input token with the
+  same 262K-token context.
+- `ZeroGPUSummarize20BTool` (`zerogpu_summarize_20b`) calls `gpt-oss-20b`,
+  OpenAI's open-weight mixture-of-experts model (21B parameters, 3.6B active)
+  with a 131K-token context. It is the cheapest summarizer in the package.
+
+### Changed
+
+- `ZeroGPUReasonDeepseekTool`: its description said `deepseek-v4.1-flash`
+  costs about three times as much per input token and three and a half times as
+  much per output token as `glm-5.3-flash`. It now costs the same per input
+  token and about two-thirds more per output token, and the description says
+  so.
+- `ZeroGPUReasonGLMTool`: its description called it the cheapest tool with a
+  1M-token context. `inkling-2-mini` is now cheaper per token at the same
+  context, and the description points agents at `ZeroGPUReasonInklingTool`.
+- `ZeroGPUReasonTool` and `ZeroGPUReasonGPTNanoTool`: their descriptions
+  pointed agents at the removed nano chat tools. `ZeroGPUReasonTool` now
+  points at `ZeroGPUReasonInklingTool` for simple prompts, and
+  `ZeroGPUReasonGPTNanoTool` points only at the purpose-built classifiers.
+
+### Removed
+
+- `ZeroGPUChatTool` (`zerogpu_chat`) and `ZeroGPUChatThinkingTool`
+  (`zerogpu_chat_thinking`). The ZeroGPU API no longer serves
+  `LFM2.5-1.2B-Instruct` or `LFM2.5-1.2B-Thinking`, so both tools failed on
+  every call. Remove them from your imports; `ZeroGPUReasonInklingTool` is the
+  cheapest chat-capable replacement. With the seven tools added above, the
+  toolkit now returns thirty-one tools instead of twenty-six.
+
 ## [1.3.0] - 2026-10-29
 
 Model catalog sync. The ZeroGPU API no longer serves `glm-5.2`, so
@@ -367,6 +429,7 @@ releases whose notes come straight from this changelog.
 - Clear error messages for authentication (401), access (403), rate-limit
   (429), server (5xx), and network failures.
 
+[1.4.0]: https://github.com/zerogpu/langchain-zerogpu/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/zerogpu/langchain-zerogpu/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/zerogpu/langchain-zerogpu/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/zerogpu/langchain-zerogpu/compare/v1.0.0...v1.1.0

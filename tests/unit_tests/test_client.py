@@ -7,9 +7,9 @@ from zerogpu.core.parse_error import ParsingError
 
 from langchain_zerogpu import (
     ZeroGPUAuthError,
-    ZeroGPUChatTool,
     ZeroGPUClient,
     ZeroGPUError,
+    ZeroGPUReasonTool,
 )
 from langchain_zerogpu._client import resolve_api_key, resolve_project_id
 
@@ -61,7 +61,7 @@ def test_tool_constructs_without_a_project_id(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.delenv("ZEROGPU_PROJECT_ID", raising=False)
-    tool = ZeroGPUChatTool(api_key=VALID_KEY)
+    tool = ZeroGPUReasonTool(api_key=VALID_KEY)
     assert isinstance(tool.client, ZeroGPUClient)
 
 
@@ -71,7 +71,7 @@ def test_client_does_not_expose_key_in_repr() -> None:
 
 
 def test_tool_constructed_from_args_resolves_client() -> None:
-    tool = ZeroGPUChatTool(api_key=VALID_KEY, project_id=VALID_PROJECT)
+    tool = ZeroGPUReasonTool(api_key=VALID_KEY, project_id=VALID_PROJECT)
     assert isinstance(tool.client, ZeroGPUClient)
 
 
@@ -81,7 +81,7 @@ def test_tool_missing_credentials_raises(monkeypatch: pytest.MonkeyPatch) -> Non
     # The ZeroGPUAuthError raised inside the before-validator is surfaced by
     # pydantic as a ValidationError that preserves the actionable message.
     with pytest.raises(ValidationError) as exc_info:
-        ZeroGPUChatTool()
+        ZeroGPUReasonTool()
     assert "ZEROGPU_API_KEY" in str(exc_info.value)
 
 

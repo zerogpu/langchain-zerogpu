@@ -12,8 +12,6 @@ from langchain_core.tools import BaseTool
 from langchain_tests.integration_tests import ToolsIntegrationTests
 
 from langchain_zerogpu import (
-    ZeroGPUChatThinkingTool,
-    ZeroGPUChatTool,
     ZeroGPUClassifyDomainTool,
     ZeroGPUClassifyIABEnrichedTool,
     ZeroGPUClassifyIABTool,
@@ -26,17 +24,24 @@ from langchain_zerogpu import (
     ZeroGPUExtractPIITool,
     ZeroGPUExtractSignalsTool,
     ZeroGPUModerateTool,
+    ZeroGPUReasonBonsaiTool,
+    ZeroGPUReasonDeepseek1017Tool,
     ZeroGPUReasonDeepseekTool,
+    ZeroGPUReasonGemma26BTool,
+    ZeroGPUReasonGemmaTool,
     ZeroGPUReasonGLMTool,
     ZeroGPUReasonGPT6LunaTool,
     ZeroGPUReasonGPTLunaTool,
     ZeroGPUReasonGPTMiniTool,
     ZeroGPUReasonGPTNanoTool,
+    ZeroGPUReasonInklingTool,
+    ZeroGPUReasonMimoTool,
     ZeroGPUReasonMultilingualTool,
     ZeroGPUReasonQwenTool,
     ZeroGPUReasonTool,
     ZeroGPURedactPIITool,
     ZeroGPUSummarize3BTool,
+    ZeroGPUSummarize20BTool,
     ZeroGPUSummarizeTool,
 )
 
@@ -44,26 +49,6 @@ pytestmark = pytest.mark.skipif(
     not (os.environ.get("ZEROGPU_API_KEY") and os.environ.get("ZEROGPU_PROJECT_ID")),
     reason="ZEROGPU_API_KEY and ZEROGPU_PROJECT_ID required for integration tests",
 )
-
-
-class TestZeroGPUChatToolIntegration(ToolsIntegrationTests):
-    @property
-    def tool_constructor(self) -> type[BaseTool]:
-        return ZeroGPUChatTool
-
-    @property
-    def tool_invoke_params_example(self) -> dict[str, Any]:
-        return {"text": "Say hello in one word."}
-
-
-class TestZeroGPUChatThinkingToolIntegration(ToolsIntegrationTests):
-    @property
-    def tool_constructor(self) -> type[BaseTool]:
-        return ZeroGPUChatThinkingTool
-
-    @property
-    def tool_invoke_params_example(self) -> dict[str, Any]:
-        return {"text": "Is 17 prime? Think it through."}
 
 
 class TestZeroGPUReasonToolIntegration(ToolsIntegrationTests):
@@ -114,6 +99,66 @@ class TestZeroGPUReasonDeepseekToolIntegration(ToolsIntegrationTests):
     @property
     def tool_invoke_params_example(self) -> dict[str, Any]:
         return {"text": "Plan the steps to migrate this service to async I/O."}
+
+
+class TestZeroGPUReasonDeepseek1017ToolIntegration(ToolsIntegrationTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonDeepseek1017Tool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Explain latency versus throughput in two sentences."}
+
+
+class TestZeroGPUReasonMimoToolIntegration(ToolsIntegrationTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonMimoTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Explain why the sky looks blue, in two sentences."}
+
+
+class TestZeroGPUReasonInklingToolIntegration(ToolsIntegrationTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonInklingTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Write a short, friendly reply asking how to reset a password."}
+
+
+class TestZeroGPUReasonBonsaiToolIntegration(ToolsIntegrationTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonBonsaiTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Write a Python palindrome check that ignores case."}
+
+
+class TestZeroGPUReasonGemmaToolIntegration(ToolsIntegrationTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonGemmaTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Explain what a context window is, in two sentences."}
+
+
+class TestZeroGPUReasonGemma26BToolIntegration(ToolsIntegrationTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonGemma26BTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Write a haiku about autumn rain."}
 
 
 class TestZeroGPUReasonGPTLunaToolIntegration(ToolsIntegrationTests):
@@ -186,6 +231,22 @@ class TestZeroGPUSummarize3BToolIntegration(ToolsIntegrationTests):
     @property
     def tool_constructor(self) -> type[BaseTool]:
         return ZeroGPUSummarize3BTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {
+            "text": (
+                "ZeroGPU runs small task models at the edge so that agents can "
+                "offload cheap NLP work instead of spending frontier tokens. "
+                "It supports classification, extraction, summarization and more."
+            )
+        }
+
+
+class TestZeroGPUSummarize20BToolIntegration(ToolsIntegrationTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUSummarize20BTool
 
     @property
     def tool_invoke_params_example(self) -> dict[str, Any]:

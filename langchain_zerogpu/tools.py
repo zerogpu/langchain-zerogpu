@@ -3,7 +3,7 @@
 Each tool routes a single text-in / structured-out task to a purpose-built
 small or nano ZeroGPU language model through the official ``zerogpu-api`` SDK --
 the repeatable, high-volume work frontier models shouldn't run, at ~10x lower
-latency and 50%+ lower cost. All 26 tools share the same
+latency and 50%+ lower cost. All 31 tools share the same
 credential-resolution and error-handling behaviour via
 :class:`~langchain_zerogpu._client.ZeroGPUClient`.
 
@@ -38,13 +38,17 @@ from langchain_zerogpu._schemas import (
 
 # -- ZeroGPU model identifiers ------------------------------------------------
 
-MODEL_CHAT = "LFM2.5-1.2B-Instruct"
-MODEL_CHAT_THINKING = "LFM2.5-1.2B-Thinking"
 MODEL_REASON = "gpt-oss-120b"
 MODEL_REASON_MULTILINGUAL = "qwen3-30b-a3b-fp8"
 MODEL_REASON_QWEN = "qwen3.6-35b-a3b"
 MODEL_REASON_GLM = "glm-5.3-flash"
 MODEL_REASON_DEEPSEEK = "deepseek-v4.1-flash"
+MODEL_REASON_DEEPSEEK_1017 = "deepseek-v4.1-flash-1017"
+MODEL_REASON_MIMO = "mimo-v2.6-flash"
+MODEL_REASON_INKLING = "inkling-2-mini"
+MODEL_REASON_BONSAI = "ternary-bonsai-2-27b"
+MODEL_REASON_GEMMA = "gemma-4-31b-it"
+MODEL_REASON_GEMMA_26B = "gemma-4-26b-a4b-it"
 MODEL_REASON_GPT_LUNA = "gpt-5.6-luna"
 MODEL_REASON_GPT6_LUNA = "gpt-6-luna"
 MODEL_REASON_GPT_MINI = "gpt-4.1-mini"
@@ -52,6 +56,7 @@ MODEL_REASON_GPT_NANO = "gpt-5.4-nano"
 MODEL_MODERATE = "llama-guard-4-12b"
 MODEL_SUMMARIZE = "llama-3.1-8b-instruct-fast"
 MODEL_SUMMARIZE_3B = "llama-3.2-3b-instruct-fast"
+MODEL_SUMMARIZE_20B = "gpt-oss-20b"
 MODEL_IAB = "zlm-v1-iab-classify-edge"
 MODEL_IAB_ENRICHED = "zlm-v2-iab-classify-edge-enriched"
 MODEL_IAB_DOMAIN = "zlm-v1-iab-domain-classifier"
@@ -101,74 +106,6 @@ class _BaseZeroGPUTool(BaseTool):
         return data
 
 
-class ZeroGPUChatTool(_BaseZeroGPUTool):
-    """Generate a short, single-turn chat reply with a fast nano model.
-
-    Routes to ``LFM2.5-1.2B-Instruct``. Use for quick replies that do not need
-    Claude-level reasoning, multi-step planning, or prior conversation context.
-    """
-
-    name: str = "zerogpu_chat"
-    description: str = (
-        "Generate a short single-turn chat reply to a piece of text using a "
-        "fast, cheap nano model. Best for simple, self-contained prompts that "
-        "do not require multi-step reasoning or conversation history."
-    )
-    args_schema: type[ChatInput] = ChatInput
-
-    def _run(
-        self,
-        text: str,
-        system: str | None = None,
-        run_manager: CallbackManagerForToolRun | None = None,
-    ) -> str:
-        return self.client.responses(model=MODEL_CHAT, text=text, system=system)
-
-    async def _arun(
-        self,
-        text: str,
-        system: str | None = None,
-        run_manager: AsyncCallbackManagerForToolRun | None = None,
-    ) -> str:
-        return await self.client.aresponses(model=MODEL_CHAT, text=text, system=system)
-
-
-class ZeroGPUChatThinkingTool(_BaseZeroGPUTool):
-    """Chat reply that includes a visible step-by-step reasoning trace.
-
-    Routes to ``LFM2.5-1.2B-Thinking``. The returned text contains the model's
-    reasoning followed by its answer.
-    """
-
-    name: str = "zerogpu_chat_thinking"
-    description: str = (
-        "Generate a chat reply that includes a visible reasoning trace, using "
-        "a nano 'thinking' model. Use when you want the small model's "
-        "intermediate reasoning, not just the final answer."
-    )
-    args_schema: type[ChatInput] = ChatInput
-
-    def _run(
-        self,
-        text: str,
-        system: str | None = None,
-        run_manager: CallbackManagerForToolRun | None = None,
-    ) -> str:
-        return self.client.responses(
-            model=MODEL_CHAT_THINKING, text=text, system=system
-        )
-
-    async def _arun(
-        self,
-        text: str,
-        system: str | None = None,
-        run_manager: AsyncCallbackManagerForToolRun | None = None,
-    ) -> str:
-        return await self.client.aresponses(
-            model=MODEL_CHAT_THINKING, text=text, system=system
-        )
-
-
 class ZeroGPUReasonTool(_BaseZeroGPUTool):
     """Answer a hard prompt with a large open-weight reasoning model.
 
@@ -181,8 +118,8 @@ class ZeroGPUReasonTool(_BaseZeroGPUTool):
     description: str = (
         "Answer a prompt that needs real reasoning headroom -- multi-step "
         "analysis, tricky logic, longer context -- using a large open-weight "
-        "model. Slower and pricier than the nano chat tools, so prefer those "
-        "for simple prompts."
+        "model. Pricier per token than zerogpu_reason_inkling, so prefer that "
+        "tool for simple prompts."
     )
     args_schema: type[ChatInput] = ChatInput
 
@@ -293,8 +230,9 @@ class ZeroGPUReasonGLMTool(_BaseZeroGPUTool):
         "writing or porting code, planning and running multi-step work -- with "
         "Z.ai's efficient open-weight model, whose hybrid attention keeps "
         "long-context behaviour accurate across a 1M-token window, with "
-        "function calling and adjustable reasoning effort. It is the cheapest "
-        "tool with a 1M context, so prefer it for very large inputs."
+        "function calling and adjustable reasoning effort. Prefer it for "
+        "coding and agent work over very large inputs; zerogpu_reason_inkling "
+        "is cheaper per token at the same context."
     )
     args_schema: type[ChatInput] = ChatInput
 
@@ -328,10 +266,10 @@ class ZeroGPUReasonDeepseekTool(_BaseZeroGPUTool):
         "Answer a chat, reasoning, or agentic prompt using DeepSeek's V4.1 "
         "Flash model -- a sparse mixture-of-experts model with a 1M-token "
         "context window, function calling, and both fast and higher-effort "
-        "reasoning modes. It costs about three times as much per input token "
-        "and three and a half times as much per output token as "
-        "zerogpu_reason_glm, which has the same context window, so prefer "
-        "that tool unless you specifically want the V4.1 generation."
+        "reasoning modes. It costs the same per input token and about "
+        "two-thirds more per output token than zerogpu_reason_glm, which has "
+        "the same context window, so prefer that tool unless you specifically "
+        "want the V4.1 generation."
     )
     args_schema: type[ChatInput] = ChatInput
 
@@ -479,9 +417,8 @@ class ZeroGPUReasonGPTNanoTool(_BaseZeroGPUTool):
         "Answer a high-volume or latency-sensitive prompt -- classification, "
         "extraction, routing, sub-agent work -- with the most cost-efficient "
         "model of OpenAI's GPT-5.4 family, which supports function calling "
-        "and structured outputs over a 400K-token context. The nano chat "
-        "tools and the purpose-built classifiers are cheaper still for the "
-        "work that fits them."
+        "and structured outputs over a 400K-token context. The purpose-built "
+        "classifiers are cheaper still for the work that fits them."
     )
     args_schema: type[ChatInput] = ChatInput
 
@@ -501,6 +438,231 @@ class ZeroGPUReasonGPTNanoTool(_BaseZeroGPUTool):
     ) -> str:
         return await self.client.achat(
             model=MODEL_REASON_GPT_NANO, text=text, system=system
+        )
+
+
+class ZeroGPUReasonDeepseek1017Tool(_BaseZeroGPUTool):
+    """Reasoning answer from a pinned snapshot of DeepSeek V4.1 Flash.
+
+    Routes to ``deepseek-v4.1-flash-1017`` (the 1017 snapshot of
+    ``deepseek-v4.1-flash``, sparse mixture-of-experts, 1,048,576-token
+    context), pinned so outputs stay stable. Sent over the Chat Completions
+    endpoint, like ``ZeroGPUReasonDeepseekTool``.
+    """
+
+    name: str = "zerogpu_reason_deepseek_1017"
+    description: str = (
+        "Answer a chat, reasoning, or agentic prompt using a pinned 1017 "
+        "snapshot of DeepSeek's V4.1 Flash, so outputs stay stable over time "
+        "-- the same 1M-token context window, function calling, and fast and "
+        "higher-effort reasoning modes as zerogpu_reason_deepseek, at the same "
+        "price per token. Prefer it over that tool when reproducible outputs "
+        "matter."
+    )
+    args_schema: type[ChatInput] = ChatInput
+
+    def _run(
+        self,
+        text: str,
+        system: str | None = None,
+        run_manager: CallbackManagerForToolRun | None = None,
+    ) -> str:
+        return self.client.chat(
+            model=MODEL_REASON_DEEPSEEK_1017, text=text, system=system
+        )
+
+    async def _arun(
+        self,
+        text: str,
+        system: str | None = None,
+        run_manager: AsyncCallbackManagerForToolRun | None = None,
+    ) -> str:
+        return await self.client.achat(
+            model=MODEL_REASON_DEEPSEEK_1017, text=text, system=system
+        )
+
+
+class ZeroGPUReasonMimoTool(_BaseZeroGPUTool):
+    """Reasoning answer from Xiaomi's open-source MiMo-V2.6-Flash.
+
+    Routes to ``mimo-v2.6-flash`` (309B parameters, 1,048,576-token context).
+    Sent over the Chat Completions endpoint, like the other reasoning tools.
+    """
+
+    name: str = "zerogpu_reason_mimo"
+    description: str = (
+        "Answer an everyday chat, Q&A, long-document analysis, or agentic "
+        "tool-use prompt with Xiaomi's open-source MiMo-V2.6-Flash, a "
+        "309B-parameter foundation model built for fast, high-volume inference "
+        "over a 1M-token context. It costs the same per input token as "
+        "zerogpu_reason_glm and slightly less per output token."
+    )
+    args_schema: type[ChatInput] = ChatInput
+
+    def _run(
+        self,
+        text: str,
+        system: str | None = None,
+        run_manager: CallbackManagerForToolRun | None = None,
+    ) -> str:
+        return self.client.chat(model=MODEL_REASON_MIMO, text=text, system=system)
+
+    async def _arun(
+        self,
+        text: str,
+        system: str | None = None,
+        run_manager: AsyncCallbackManagerForToolRun | None = None,
+    ) -> str:
+        return await self.client.achat(
+            model=MODEL_REASON_MIMO, text=text, system=system
+        )
+
+
+class ZeroGPUReasonInklingTool(_BaseZeroGPUTool):
+    """Reasoning answer from Thinking Machines Lab's Inkling 2 Mini.
+
+    Routes to ``inkling-2-mini`` (multimodal looped transformer, mixture of
+    experts with 3.4B of 26.4B parameters active, 1,048,576-token context).
+    Sent over the Chat Completions endpoint, like the other reasoning tools.
+    """
+
+    name: str = "zerogpu_reason_inkling"
+    description: str = (
+        "Answer an agentic tool-use, long-document analysis, or high-volume "
+        "chat prompt with Thinking Machines Lab's Inkling 2 Mini, an "
+        "open-weight mixture-of-experts model (3.4B of 26.4B parameters "
+        "active) with a 1M-token context. It is the cheapest reasoning tool "
+        "per token -- half zerogpu_reason_glm's price per input token -- so "
+        "prefer it for simple prompts and very large inputs alike."
+    )
+    args_schema: type[ChatInput] = ChatInput
+
+    def _run(
+        self,
+        text: str,
+        system: str | None = None,
+        run_manager: CallbackManagerForToolRun | None = None,
+    ) -> str:
+        return self.client.chat(model=MODEL_REASON_INKLING, text=text, system=system)
+
+    async def _arun(
+        self,
+        text: str,
+        system: str | None = None,
+        run_manager: AsyncCallbackManagerForToolRun | None = None,
+    ) -> str:
+        return await self.client.achat(
+            model=MODEL_REASON_INKLING, text=text, system=system
+        )
+
+
+class ZeroGPUReasonBonsaiTool(_BaseZeroGPUTool):
+    """Reasoning answer from PrismML's Bonsai 2 27B.
+
+    Routes to ``ternary-bonsai-2-27b`` (27B parameters, derived from
+    Qwen3.8-27B, 262,144-token context). Sent over the Chat Completions
+    endpoint, like the other reasoning tools.
+    """
+
+    name: str = "zerogpu_reason_bonsai"
+    description: str = (
+        "Answer a coding, mathematics, long-document reasoning, or agentic "
+        "tool-use prompt with PrismML's Bonsai 2, a 27B-parameter reasoning "
+        "model derived from Qwen3.8-27B, with tool calling over a 262K-token "
+        "context. Built for cost-efficient batch inference."
+    )
+    args_schema: type[ChatInput] = ChatInput
+
+    def _run(
+        self,
+        text: str,
+        system: str | None = None,
+        run_manager: CallbackManagerForToolRun | None = None,
+    ) -> str:
+        return self.client.chat(model=MODEL_REASON_BONSAI, text=text, system=system)
+
+    async def _arun(
+        self,
+        text: str,
+        system: str | None = None,
+        run_manager: AsyncCallbackManagerForToolRun | None = None,
+    ) -> str:
+        return await self.client.achat(
+            model=MODEL_REASON_BONSAI, text=text, system=system
+        )
+
+
+class ZeroGPUReasonGemmaTool(_BaseZeroGPUTool):
+    """Reasoning answer from Google DeepMind's dense Gemma 4 31B Instruct.
+
+    Routes to ``gemma-4-31b-it`` (31B parameters, dense, 262,144-token
+    context). Sent over the Chat Completions endpoint, like the other
+    reasoning tools.
+    """
+
+    name: str = "zerogpu_reason_gemma"
+    description: str = (
+        "Answer a general assistant, long-document understanding, or "
+        "summarisation prompt with Google DeepMind's Gemma 4 31B Instruct, a "
+        "31B dense multimodal model, over a 262K-token context. It costs twice "
+        "as much per input token as zerogpu_reason_gemma_26b, at the same "
+        "output price and context window."
+    )
+    args_schema: type[ChatInput] = ChatInput
+
+    def _run(
+        self,
+        text: str,
+        system: str | None = None,
+        run_manager: CallbackManagerForToolRun | None = None,
+    ) -> str:
+        return self.client.chat(model=MODEL_REASON_GEMMA, text=text, system=system)
+
+    async def _arun(
+        self,
+        text: str,
+        system: str | None = None,
+        run_manager: AsyncCallbackManagerForToolRun | None = None,
+    ) -> str:
+        return await self.client.achat(
+            model=MODEL_REASON_GEMMA, text=text, system=system
+        )
+
+
+class ZeroGPUReasonGemma26BTool(_BaseZeroGPUTool):
+    """Reasoning answer from Google DeepMind's Gemma 4 26B A4B.
+
+    Routes to ``gemma-4-26b-a4b-it`` (instruction-tuned mixture of experts,
+    25.2B parameters, 262,144-token context). Sent over the Chat Completions
+    endpoint, like the other reasoning tools.
+    """
+
+    name: str = "zerogpu_reason_gemma_26b"
+    description: str = (
+        "Answer a prompt with Google DeepMind's Gemma 4 26B A4B, an "
+        "instruction-tuned mixture-of-experts model (25.2B parameters), over a "
+        "262K-token context. It costs half as much per input token as "
+        "zerogpu_reason_gemma, at the same output price and context window, so "
+        "prefer it unless you want the dense 31B model."
+    )
+    args_schema: type[ChatInput] = ChatInput
+
+    def _run(
+        self,
+        text: str,
+        system: str | None = None,
+        run_manager: CallbackManagerForToolRun | None = None,
+    ) -> str:
+        return self.client.chat(model=MODEL_REASON_GEMMA_26B, text=text, system=system)
+
+    async def _arun(
+        self,
+        text: str,
+        system: str | None = None,
+        run_manager: AsyncCallbackManagerForToolRun | None = None,
+    ) -> str:
+        return await self.client.achat(
+            model=MODEL_REASON_GEMMA_26B, text=text, system=system
         )
 
 
@@ -617,6 +779,43 @@ class ZeroGPUSummarize3BTool(_BaseZeroGPUTool):
     ) -> str:
         return await self.client.achat(
             model=MODEL_SUMMARIZE_3B, text=text, system=SUMMARIZE_INSTRUCTION
+        )
+
+
+class ZeroGPUSummarize20BTool(_BaseZeroGPUTool):
+    """Condense a passage into a short summary with OpenAI's gpt-oss-20b.
+
+    Routes to ``gpt-oss-20b`` (mixture of experts with 21B (3.6B active)
+    parameters, 131K-token context) over Chat Completions, on eligible edge
+    GPUs with cloud fallback.
+    """
+
+    name: str = "zerogpu_summarize_20b"
+    description: str = (
+        "Summarize / condense a passage of text into a short TL;DR using "
+        "OpenAI's open-weight gpt-oss-20b, a mixture-of-experts reasoning "
+        "model with 21B (3.6B active) parameters and a 131K-token context. It "
+        "is the cheapest summarizer here -- under half zerogpu_summarize_3b's "
+        "price per input token and a third of its price per output token."
+    )
+    args_schema: type[TextInput] = TextInput
+
+    def _run(
+        self,
+        text: str,
+        run_manager: CallbackManagerForToolRun | None = None,
+    ) -> str:
+        return self.client.chat(
+            model=MODEL_SUMMARIZE_20B, text=text, system=SUMMARIZE_INSTRUCTION
+        )
+
+    async def _arun(
+        self,
+        text: str,
+        run_manager: AsyncCallbackManagerForToolRun | None = None,
+    ) -> str:
+        return await self.client.achat(
+            model=MODEL_SUMMARIZE_20B, text=text, system=SUMMARIZE_INSTRUCTION
         )
 
 
@@ -1124,13 +1323,17 @@ def _gliner_metadata(
 
 #: Every tool class exported by the package, in a stable order.
 ALL_TOOL_CLASSES: list[type[_BaseZeroGPUTool]] = [
-    ZeroGPUChatTool,
-    ZeroGPUChatThinkingTool,
     ZeroGPUReasonTool,
     ZeroGPUReasonMultilingualTool,
     ZeroGPUReasonQwenTool,
     ZeroGPUReasonGLMTool,
     ZeroGPUReasonDeepseekTool,
+    ZeroGPUReasonDeepseek1017Tool,
+    ZeroGPUReasonMimoTool,
+    ZeroGPUReasonInklingTool,
+    ZeroGPUReasonBonsaiTool,
+    ZeroGPUReasonGemmaTool,
+    ZeroGPUReasonGemma26BTool,
     ZeroGPUReasonGPTLunaTool,
     ZeroGPUReasonGPT6LunaTool,
     ZeroGPUReasonGPTMiniTool,
@@ -1138,6 +1341,7 @@ ALL_TOOL_CLASSES: list[type[_BaseZeroGPUTool]] = [
     ZeroGPUModerateTool,
     ZeroGPUSummarizeTool,
     ZeroGPUSummarize3BTool,
+    ZeroGPUSummarize20BTool,
     ZeroGPUClassifyIABTool,
     ZeroGPUClassifyIABEnrichedTool,
     ZeroGPUClassifyDomainTool,
