@@ -106,6 +106,18 @@ def _error_detail(body: t.Any) -> str:
             return str(err["message"])
         if isinstance(body.get("message"), str):
             return str(body["message"])
+        detail = body.get("detail")
+        if isinstance(detail, list):
+            # System One validation errors: {"detail": [{"loc", "msg", "type"}]}
+            msgs = [
+                str(item.get("msg"))
+                for item in detail
+                if isinstance(item, dict) and item.get("msg")
+            ]
+            if msgs:
+                return "; ".join(msgs)
+        if isinstance(detail, str) and detail:
+            return detail
     if isinstance(body, str) and body:
         return body
     return ""
@@ -479,3 +491,155 @@ class ZeroGPUClient:
         except Exception as err:  # noqa: BLE001 - re-raised as mapped error
             raise self._map_error(err) from err
         return self._choice_text(response.choices)
+
+    # -- raw endpoints the SDK does not model ----------------------------------
+
+    @staticmethod
+    def _raw_options(timeout: float | None) -> dict[str, t.Any] | None:
+        if timeout is None:
+            return None
+        return {"timeout_in_seconds": timeout}
+
+    @staticmethod
+    def _check(response: t.Any) -> t.Any:
+        """Raise an :class:`ApiError` for a non-2xx raw response."""
+        if 200 <= response.status_code < 300:
+            return response
+        try:
+            body: t.Any = response.json()
+        except ValueError:
+            body = response.text
+        raise ApiError(
+            headers=dict(response.headers),
+            status_code=response.status_code,
+            body=body,
+        )
+
+    def _post(
+        self, path: str, body: dict[str, t.Any], timeout: float | None = None
+    ) -> t.Any:
+        """POST ``body`` to ``/v1/<path>`` with the SDK's auth and base URL.
+
+        The pinned SDK models only ``/responses`` and ``/chat/completions``
+        with string message content. ``/systemone``, ``/audio/speech`` and
+        file content parts go through its underlying HTTP client instead, so
+        credentials, headers, and the base URL stay in one place.
+        """
+        http = self.sync_client._client_wrapper.httpx_client
+        try:
+            return self._check(
+                http.request(
+                    path,
+                    method="POST",
+                    json=body,
+                    request_options=self._raw_options(timeout),  # type: ignore[arg-type]
+                )
+            )
+        except Exception as err:  # noqa: BLE001 - re-raised as mapped error
+            raise self._map_error(err) from err
+
+    async def _apost(
+        self, path: str, body: dict[str, t.Any], timeout: float | None = None
+    ) -> t.Any:
+        """Async counterpart of :meth:`_post`."""
+        http = self.async_client._client_wrapper.httpx_client
+        try:
+            return self._check(
+                await http.request(
+                    path,
+                    method="POST",
+                    json=body,
+                    request_options=self._raw_options(timeout),  # type: ignore[arg-type]
+                )
+            )
+        except Exception as err:  # noqa: BLE001 - re-raised as mapped error
+            raise self._map_error(err) from err
+
+    @staticmethod
+    def _json(response: t.Any) -> dict[str, t.Any]:
+        try:
+            data = response.json()
+        except ValueError as err:
+            raise ZeroGPUError("ZeroGPU returned a response that is not JSON.") from err
+        if not isinstance(data, dict):
+            raise ZeroGPUError("ZeroGPU returned an unexpected response shape.")
+        return data
+
+    @staticmethod
+    def _systemone_body(
+        model: str, state: t.Any, questions: dict[str, t.Any]
+    ) -> dict[str, t.Any]:
+        return {"model": model, "state": state, "questions": questions}
+
+    def systemone(
+        self, *, model: str, state: t.Any, questions: dict[str, t.Any]
+    ) -> dict[str, t.Any]:
+        """Call ``POST /v1/systemone`` and return the decoded response.
+
+        The response carries ``answers`` keyed by question name and an
+        input-only ``usage`` block (``output_tokens`` is always 0).
+        """
+        body = self._systemone_body(model, state, questions)
+        return self._json(self._post("systemone", body))
+
+    async def asystemone(
+        self, *, model: str, state: t.Any, questions: dict[str, t.Any]
+    ) -> dict[str, t.Any]:
+        """Async counterpart of :meth:`systemone`."""
+        body = self._systemone_body(model, state, questions)
+        return self._json(await self._apost("systemone", body))
+
+    @staticmethod
+    def _file_body(model: str, file: str, filename: str | None) -> dict[str, t.Any]:
+        part: dict[str, t.Any] = {"file_data": file}
+        if filename:
+            part["filename"] = filename
+        return {
+            "model": model,
+            "messages": [{"role": "user", "content": [{"type": "file", "file": part}]}],
+        }
+
+    def chat_file(
+        self,
+        *,
+        model: str,
+        file: str,
+        filename: str | None = None,
+        timeout: float | None = None,
+    ) -> str:
+        """Send a document as a ``file`` content part on Chat Completions.
+
+        Returns the assistant message content of the first choice.
+        """
+        body = self._file_body(model, file, filename)
+        data = self._json(self._post("chat/completions", body, timeout))
+        return self._choice_text(data.get("choices"))
+
+    async def achat_file(
+        self,
+        *,
+        model: str,
+        file: str,
+        filename: str | None = None,
+        timeout: float | None = None,
+    ) -> str:
+        """Async counterpart of :meth:`chat_file`."""
+        body = self._file_body(model, file, filename)
+        data = self._json(await self._apost("chat/completions", body, timeout))
+        return self._choice_text(data.get("choices"))
+
+    @staticmethod
+    def _speech_body(model: str, text: str, response_format: str) -> dict[str, t.Any]:
+        return {"model": model, "input": text, "response_format": response_format}
+
+    def speech(self, *, model: str, text: str, response_format: str = "mp3") -> bytes:
+        """Call ``POST /v1/audio/speech`` and return the generated audio bytes."""
+        body = self._speech_body(model, text, response_format)
+        return self._post("audio/speech", body).content
+
+    async def aspeech(
+        self, *, model: str, text: str, response_format: str = "mp3"
+    ) -> bytes:
+        """Async counterpart of :meth:`speech`."""
+        body = self._speech_body(model, text, response_format)
+        return (await self._apost("audio/speech", body)).content

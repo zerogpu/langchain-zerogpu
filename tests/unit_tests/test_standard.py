@@ -10,13 +10,13 @@ from langchain_core.tools import BaseTool
 from langchain_tests.unit_tests import ToolsUnitTests
 
 from langchain_zerogpu import (
-    ZeroGPUChatThinkingTool,
     ZeroGPUChatTool,
     ZeroGPUClassifyDomainTool,
     ZeroGPUClassifyIABEnrichedTool,
     ZeroGPUClassifyIABTool,
     ZeroGPUClassifyStructuredTool,
     ZeroGPUClassifyZeroShotTool,
+    ZeroGPUDecideD1Tool,
     ZeroGPUDecideTool,
     ZeroGPUDecideToolsTool,
     ZeroGPUExtractEntitiesTool,
@@ -24,18 +24,28 @@ from langchain_zerogpu import (
     ZeroGPUExtractPIITool,
     ZeroGPUExtractSignalsTool,
     ZeroGPUModerateTool,
+    ZeroGPUParseDocumentTool,
+    ZeroGPUReasonBonsaiTool,
+    ZeroGPUReasonDeepseek1017Tool,
     ZeroGPUReasonDeepseekTool,
+    ZeroGPUReasonGemma26BTool,
+    ZeroGPUReasonGemmaTool,
     ZeroGPUReasonGLMTool,
     ZeroGPUReasonGPT6LunaTool,
     ZeroGPUReasonGPTLunaTool,
     ZeroGPUReasonGPTMiniTool,
     ZeroGPUReasonGPTNanoTool,
+    ZeroGPUReasonInklingTool,
+    ZeroGPUReasonMimoTool,
     ZeroGPUReasonMultilingualTool,
     ZeroGPUReasonQwenTool,
     ZeroGPUReasonTool,
     ZeroGPURedactPIITool,
     ZeroGPUSummarize3BTool,
+    ZeroGPUSummarize20BTool,
     ZeroGPUSummarizeTool,
+    ZeroGPUSynthesizeSpeechChatterboxTool,
+    ZeroGPUSynthesizeSpeechTool,
 )
 
 _CONSTRUCTOR_PARAMS = {
@@ -60,16 +70,6 @@ class TestZeroGPUChatToolUnit(_ZeroGPUToolUnitTests):
     @property
     def tool_invoke_params_example(self) -> dict[str, Any]:
         return {"text": "Say hello in one word."}
-
-
-class TestZeroGPUChatThinkingToolUnit(_ZeroGPUToolUnitTests):
-    @property
-    def tool_constructor(self) -> type[BaseTool]:
-        return ZeroGPUChatThinkingTool
-
-    @property
-    def tool_invoke_params_example(self) -> dict[str, Any]:
-        return {"text": "Is 17 prime? Think it through."}
 
 
 class TestZeroGPUReasonToolUnit(_ZeroGPUToolUnitTests):
@@ -120,6 +120,66 @@ class TestZeroGPUReasonDeepseekToolUnit(_ZeroGPUToolUnitTests):
     @property
     def tool_invoke_params_example(self) -> dict[str, Any]:
         return {"text": "Plan the steps to migrate this service to async I/O."}
+
+
+class TestZeroGPUReasonDeepseek1017ToolUnit(_ZeroGPUToolUnitTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonDeepseek1017Tool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Explain latency versus throughput in two sentences."}
+
+
+class TestZeroGPUReasonMimoToolUnit(_ZeroGPUToolUnitTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonMimoTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Explain why the sky looks blue, in two sentences."}
+
+
+class TestZeroGPUReasonInklingToolUnit(_ZeroGPUToolUnitTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonInklingTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Write a short, friendly reply asking how to reset a password."}
+
+
+class TestZeroGPUReasonBonsaiToolUnit(_ZeroGPUToolUnitTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonBonsaiTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Write a Python palindrome check that ignores case."}
+
+
+class TestZeroGPUReasonGemmaToolUnit(_ZeroGPUToolUnitTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonGemmaTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Explain what a context window is, in two sentences."}
+
+
+class TestZeroGPUReasonGemma26BToolUnit(_ZeroGPUToolUnitTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonGemma26BTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Write a haiku about autumn rain."}
 
 
 class TestZeroGPUReasonGPTLunaToolUnit(_ZeroGPUToolUnitTests):
@@ -186,6 +246,16 @@ class TestZeroGPUSummarize3BToolUnit(_ZeroGPUToolUnitTests):
     @property
     def tool_constructor(self) -> type[BaseTool]:
         return ZeroGPUSummarize3BTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "A long passage that needs condensing into a TL;DR."}
+
+
+class TestZeroGPUSummarize20BToolUnit(_ZeroGPUToolUnitTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUSummarize20BTool
 
     @property
     def tool_invoke_params_example(self) -> dict[str, Any]:
@@ -287,6 +357,25 @@ class TestZeroGPUDecideToolUnit(_ZeroGPUToolUnitTests):
         }
 
 
+class TestZeroGPUDecideD1ToolUnit(_ZeroGPUToolUnitTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUDecideD1Tool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {
+            "state": "I was charged twice for my October subscription.",
+            "questions": {
+                "refund": {"type": "noul", "instructions": "Is this a refund request?"},
+                "category": {
+                    "type": "choice",
+                    "criteria": {"billing": None, "technical": None, "account": None},
+                },
+            },
+        }
+
+
 class TestZeroGPUExtractEntitiesToolUnit(_ZeroGPUToolUnitTests):
     @property
     def tool_constructor(self) -> type[BaseTool]:
@@ -337,3 +426,39 @@ class TestZeroGPUExtractJSONToolUnit(_ZeroGPUToolUnitTests):
                 ]
             },
         }
+
+
+class TestZeroGPUParseDocumentToolUnit(_ZeroGPUToolUnitTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUParseDocumentTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {
+            "file": (
+                "https://huggingface.co/baidu/Unlimited-OCR/resolve/"
+                "8249d20b2822a7d8a4c22c8d8c9069b5ac36bda3/Unlimited-OCR.pdf"
+            ),
+            "filename": "Unlimited-OCR.pdf",
+        }
+
+
+class TestZeroGPUSynthesizeSpeechToolUnit(_ZeroGPUToolUnitTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUSynthesizeSpeechTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Hello from ZeroGPU."}
+
+
+class TestZeroGPUSynthesizeSpeechChatterboxToolUnit(_ZeroGPUToolUnitTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUSynthesizeSpeechChatterboxTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "[happy] I run on the edge."}

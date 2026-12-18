@@ -141,3 +141,51 @@ class RedactPIIInput(BaseModel):
         default=None,
         description="Optional confidence threshold (0-1) for filtering matches.",
     )
+
+
+class DecideD1Input(BaseModel):
+    """Input for named decision questions answered on ``/v1/systemone``."""
+
+    state: str | dict[str, t.Any] | list[t.Any] = Field(
+        ...,
+        description="The content every question is about: a string, or an "
+        "object or array (read as its JSON).",
+    )
+    questions: dict[str, dict[str, t.Any]] = Field(
+        ...,
+        description="1 to 16 named questions (up to 32 criteria each), each "
+        'with a "type" of "noul", "choice", or "score". noul: a yes/no '
+        'question, e.g. {"type": "noul", "instructions": "Is this a refund '
+        'request?"}. choice: pick one option, with "criteria" mapping each '
+        'option to a description or null, e.g. {"type": "choice", "criteria": '
+        '{"billing": null, "technical": null}}. score: rate on ordered levels, '
+        'with "criteria" a list from the lowest level to the highest, e.g. '
+        '{"type": "score", "criteria": ["calm", "annoyed", "angry"]}.',
+        min_length=1,
+        max_length=16,
+    )
+
+
+class ParseDocumentInput(BaseModel):
+    """Input for OCR / document parsing to Markdown."""
+
+    file: str = Field(
+        ...,
+        description="The document to parse -- PDF, PNG, JPEG, WebP, GIF, TIFF, "
+        "or BMP, up to 100 pages -- as an https URL, a data URL, or base64.",
+    )
+    filename: str | None = Field(
+        default=None,
+        description='Optional file name, e.g. "invoice.pdf".',
+    )
+
+
+class SpeechInput(BaseModel):
+    """Input for text-to-speech."""
+
+    text: str = Field(
+        ...,
+        description="English text to speak, up to 2,000 characters. Inline "
+        "tags such as [dramatic], [sarcastic], or [happy] steer delivery.",
+        max_length=2000,
+    )

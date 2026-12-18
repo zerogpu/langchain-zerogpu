@@ -19,7 +19,8 @@ This package exposes those models as first-class LangChain
 [`BaseTool`](https://python.langchain.com/docs/concepts/tools/) subclasses, so
 any LangChain agent — including `create_agent` and LangGraph graphs — can offload
 these repeatable NLP tasks (classification, summarization, moderation, routing
-decisions, signal / entity / JSON extraction, PII redaction, and chat) to
+decisions, signal / entity / JSON extraction, PII redaction, document
+parsing, text-to-speech, and chat) to
 ZeroGPU instead of
 spending frontier-model tokens — plus larger open-weight models for the calls
 that do need reasoning headroom.
@@ -58,13 +59,18 @@ The API key is stored as a `pydantic.SecretStr` and is never logged.
 
 | Tool class | ZeroGPU model | Purpose |
 | --- | --- | --- |
-| `ZeroGPUChatTool` | `LFM2.5-1.2B-Instruct` | Short single-turn chat reply |
-| `ZeroGPUChatThinkingTool` | `LFM2.5-1.2B-Thinking` | Chat with a visible reasoning trace |
+| `ZeroGPUChatTool` | `deepseek-v4.1-flash` | Default chat model and fallback, 1M context |
 | `ZeroGPUReasonTool` | `gpt-oss-120b` | Heavier reasoning, 131K context |
 | `ZeroGPUReasonMultilingualTool` | `qwen3-30b-a3b-fp8` | Reasoning across 100+ languages |
 | `ZeroGPUReasonQwenTool` | `qwen3.6-35b-a3b` | Fast 35B MoE reasoning, 16K context |
 | `ZeroGPUReasonGLMTool` | `glm-5.3-flash` | Coding and agentic work, 1M context |
 | `ZeroGPUReasonDeepseekTool` | `deepseek-v4.1-flash` | DeepSeek V4.1 Flash reasoning, 1M context |
+| `ZeroGPUReasonDeepseek1017Tool` | `deepseek-v4.1-flash-1017` | Pinned DeepSeek V4.1 Flash snapshot, 1M context |
+| `ZeroGPUReasonMimoTool` | `mimo-v2.6-flash` | Xiaomi MiMo-V2.6-Flash, 309B, 1M context |
+| `ZeroGPUReasonInklingTool` | `inkling-2-mini` | Cheapest reasoning tool, MoE, 1M context |
+| `ZeroGPUReasonBonsaiTool` | `ternary-bonsai-2-27b` | 27B reasoning for coding and math, 262K context |
+| `ZeroGPUReasonGemmaTool` | `gemma-4-31b-it` | Gemma 4 31B dense, 262K context |
+| `ZeroGPUReasonGemma26BTool` | `gemma-4-26b-a4b-it` | Gemma 4 A4B MoE, 25.2B, 262K context |
 | `ZeroGPUReasonGPTLunaTool` | `gpt-5.6-luna` | Cost-optimized GPT-5.6, 272K context |
 | `ZeroGPUReasonGPT6LunaTool` | `gpt-6-luna` | Most efficient GPT-6, 272K context |
 | `ZeroGPUReasonGPTMiniTool` | `gpt-4.1-mini` | GPT-4.1 mini, 1M context |
@@ -72,6 +78,7 @@ The API key is stored as a `pydantic.SecretStr` and is never logged.
 | `ZeroGPUModerateTool` | `llama-guard-4-12b` | Safe / unsafe moderation verdict, 160K context |
 | `ZeroGPUSummarizeTool` | `llama-3.1-8b-instruct-fast` | Condense a passage |
 | `ZeroGPUSummarize3BTool` | `llama-3.2-3b-instruct-fast` | Condense a passage with a cheaper 3B model |
+| `ZeroGPUSummarize20BTool` | `gpt-oss-20b` | Condense a passage with the cheapest summarizer |
 | `ZeroGPUClassifyIABTool` | `zlm-v1-iab-classify-edge` | IAB taxonomy classification |
 | `ZeroGPUClassifyIABEnrichedTool` | `zlm-v2-iab-classify-edge-enriched` | IAB + topics / keywords / intent |
 | `ZeroGPUClassifyDomainTool` | `zlm-v1-iab-domain-classifier` | IAB classification from a domain name |
@@ -80,10 +87,14 @@ The API key is stored as a `pydantic.SecretStr` and is never logged.
 | `ZeroGPUClassifyZeroShotTool` | `deberta-v3-small` | Zero-shot vs. custom labels |
 | `ZeroGPUClassifyStructuredTool` | `gliner2.5-base-v1` | Multi-axis schema classification |
 | `ZeroGPUDecideTool` | `gliner2.5-decide-v1` | Zero-shot decisions and routing |
+| `ZeroGPUDecideD1Tool` | `d1.2` | Named yes/no, choice and score questions via `/v1/systemone` |
 | `ZeroGPUExtractEntitiesTool` | `gliner2.5-base-v1` | Custom-label NER |
 | `ZeroGPUExtractPIITool` | `gliner2.5-multi-v1` | Extract PII entities (JSON) |
 | `ZeroGPURedactPIITool` | `gliner2.5-multi-v1` | Mask PII inline with `[LABEL]` |
 | `ZeroGPUExtractJSONTool` | `gliner2.5-base-v1` | Schema-driven JSON extraction |
+| `ZeroGPUParseDocumentTool` | `unlimited-ocr` | PDF / scan / image to Markdown, billed per page |
+| `ZeroGPUSynthesizeSpeechTool` | `chatterbox-nano` | Fast, lightweight text to speech (MP3 artifact) |
+| `ZeroGPUSynthesizeSpeechChatterboxTool` | `chatterbox` | Text to speech (MP3 returned as the tool artifact) |
 
 ## Quick start
 
@@ -106,7 +117,7 @@ result = await tool.ainvoke({"text": "...", "labels": ["a", "b"]})
 
 ## Bind the tools to an agent
 
-Use the toolkit to get all 26 tools — wired to a single shared client — and
+Use the toolkit to get all 36 tools — wired to a single shared client — and
 bind them to an agent:
 
 ```python
