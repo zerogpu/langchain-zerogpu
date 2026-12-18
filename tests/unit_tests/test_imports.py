@@ -3,6 +3,7 @@
 from langchain_zerogpu import __all__
 
 EXPECTED = [
+    "ZeroGPUChatTool",
     "ZeroGPUReasonTool",
     "ZeroGPUReasonMultilingualTool",
     "ZeroGPUReasonQwenTool",
@@ -30,10 +31,14 @@ EXPECTED = [
     "ZeroGPUClassifyZeroShotTool",
     "ZeroGPUClassifyStructuredTool",
     "ZeroGPUDecideTool",
+    "ZeroGPUDecideD1Tool",
     "ZeroGPUExtractEntitiesTool",
     "ZeroGPUExtractPIITool",
     "ZeroGPURedactPIITool",
     "ZeroGPUExtractJSONTool",
+    "ZeroGPUParseDocumentTool",
+    "ZeroGPUSynthesizeSpeechTool",
+    "ZeroGPUSynthesizeSpeechChatterboxTool",
     "ZeroGPUToolkit",
 ]
 
@@ -47,7 +52,7 @@ def test_all_tool_classes_importable() -> None:
     import langchain_zerogpu as pkg
 
     tool_names = [name for name in EXPECTED if name != "ZeroGPUToolkit"]
-    assert len(tool_names) == 31
+    assert len(tool_names) == 36
     for name in tool_names:
         assert hasattr(pkg, name), f"{name} not importable from package root"
 

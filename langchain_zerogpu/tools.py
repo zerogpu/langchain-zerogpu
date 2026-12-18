@@ -3,7 +3,7 @@
 Each tool routes a single text-in / structured-out task to a purpose-built
 small or nano ZeroGPU language model through the official ``zerogpu-api`` SDK --
 the repeatable, high-volume work frontier models shouldn't run, at ~10x lower
-latency and 50%+ lower cost. All 31 tools share the same
+latency and 50%+ lower cost. All 36 tools share the same
 credential-resolution and error-handling behaviour via
 :class:`~langchain_zerogpu._client.ZeroGPUClient`.
 
@@ -26,11 +26,14 @@ from pydantic import ConfigDict, Field, SecretStr, model_validator
 from langchain_zerogpu._client import ZeroGPUClient, maybe_json
 from langchain_zerogpu._schemas import (
     ChatInput,
+    DecideD1Input,
     DomainInput,
     ExtractEntitiesInput,
     ExtractJSONInput,
     ExtractPIIInput,
+    ParseDocumentInput,
     RedactPIIInput,
+    SpeechInput,
     StructuredClassifyInput,
     TextInput,
     ZeroShotInput,
@@ -38,6 +41,7 @@ from langchain_zerogpu._schemas import (
 
 # -- ZeroGPU model identifiers ------------------------------------------------
 
+MODEL_CHAT = "deepseek-v4.1-flash"
 MODEL_REASON = "gpt-oss-120b"
 MODEL_REASON_MULTILINGUAL = "qwen3-30b-a3b-fp8"
 MODEL_REASON_QWEN = "qwen3.6-35b-a3b"
@@ -65,7 +69,11 @@ MODEL_DECIDE_TOOLS = "zlm-v1-tool-decisions"
 MODEL_ZERO_SHOT = "deberta-v3-small"
 MODEL_GLINER = "gliner2.5-base-v1"
 MODEL_DECIDE = "gliner2.5-decide-v1"
+MODEL_DECIDE_D1 = "d1.2"
 MODEL_PII = "gliner2.5-multi-v1"
+MODEL_PARSE_DOCUMENT = "unlimited-ocr"
+MODEL_SPEECH = "chatterbox-nano"
+MODEL_SPEECH_CHATTERBOX = "chatterbox"
 
 
 class _BaseZeroGPUTool(BaseTool):
@@ -104,6 +112,41 @@ class _BaseZeroGPUTool(BaseTool):
                 base_url=data.get("base_url"),
             )
         return data
+
+
+class ZeroGPUChatTool(_BaseZeroGPUTool):
+    """General chat reply, and the fallback when no task-specific tool fits.
+
+    Routes to ``deepseek-v4.1-flash`` (sparse mixture-of-experts,
+    1,048,576-token context, function calling). Served on the Chat Completions
+    endpoint only, so it does not use the Responses API.
+    """
+
+    name: str = "zerogpu_chat"
+    description: str = (
+        "Generate a chat reply to a prompt using DeepSeek's V4.1 Flash -- the "
+        "default chat model, a mixture-of-experts model with a 1M-token "
+        "context and function calling. Use it for general chat and as the "
+        "fallback when no task-specific tool fits; zerogpu_reason_inkling is "
+        "cheaper per token for simple prompts."
+    )
+    args_schema: type[ChatInput] = ChatInput
+
+    def _run(
+        self,
+        text: str,
+        system: str | None = None,
+        run_manager: CallbackManagerForToolRun | None = None,
+    ) -> str:
+        return self.client.chat(model=MODEL_CHAT, text=text, system=system)
+
+    async def _arun(
+        self,
+        text: str,
+        system: str | None = None,
+        run_manager: AsyncCallbackManagerForToolRun | None = None,
+    ) -> str:
+        return await self.client.achat(model=MODEL_CHAT, text=text, system=system)
 
 
 class ZeroGPUReasonTool(_BaseZeroGPUTool):
@@ -1131,6 +1174,49 @@ class ZeroGPUDecideTool(_BaseZeroGPUTool):
         )
 
 
+class ZeroGPUDecideD1Tool(_BaseZeroGPUTool):
+    """Answer named yes/no, choice, and score questions about content.
+
+    Routes to ``d1.2`` (LiquidAI's decision model, 65,536-token context) on
+    ``POST /v1/systemone`` -- the only endpoint ``d1.2`` serves. Every question
+    is answered in a single forward pass with calibrated probabilities; no
+    text is generated, so only input tokens are billed. Returns the decoded
+    response: ``answers`` keyed by question name, plus ``model`` and ``usage``.
+    """
+
+    name: str = "zerogpu_decide_d1"
+    description: str = (
+        "Ask up to 16 named questions about a piece of content -- text, JSON, "
+        "or an array -- in one call and get calibrated answers back under each "
+        "question's name: noul gives P(yes), choice picks one of your named "
+        "options with its confidence and probabilities, and score rates on 2 "
+        "to 10 ordered levels. Built for intent classification, agent "
+        "routing, moderation, commercial-intent detection, triage, and "
+        "LLM-as-a-judge checks. Generates no text, so only input is billed."
+    )
+    args_schema: type[DecideD1Input] = DecideD1Input
+
+    def _run(
+        self,
+        state: str | dict[str, t.Any] | list[t.Any],
+        questions: dict[str, dict[str, t.Any]],
+        run_manager: CallbackManagerForToolRun | None = None,
+    ) -> dict[str, t.Any]:
+        return self.client.systemone(
+            model=MODEL_DECIDE_D1, state=state, questions=questions
+        )
+
+    async def _arun(
+        self,
+        state: str | dict[str, t.Any] | list[t.Any],
+        questions: dict[str, dict[str, t.Any]],
+        run_manager: AsyncCallbackManagerForToolRun | None = None,
+    ) -> dict[str, t.Any]:
+        return await self.client.asystemone(
+            model=MODEL_DECIDE_D1, state=state, questions=questions
+        )
+
+
 class ZeroGPUExtractEntitiesTool(_BaseZeroGPUTool):
     """Custom-label named-entity recognition.
 
@@ -1300,6 +1386,147 @@ class ZeroGPUExtractJSONTool(_BaseZeroGPUTool):
         )
 
 
+#: A non-streamed document parse can take about 90 seconds upstream, so the
+#: OCR call alone gets a longer timeout.
+PARSE_DOCUMENT_TIMEOUT_SECONDS = 100
+
+
+class ZeroGPUParseDocumentTool(_BaseZeroGPUTool):
+    """Parse a PDF, scan, or image into clean Markdown.
+
+    Routes to ``unlimited-ocr`` (Baidu Unlimited-OCR, 3B parameters). The
+    document is sent as a ``file`` content part on Chat Completions -- never as
+    a text prompt -- with a 100-second timeout, because a non-streamed request
+    on a long document can take about 90 seconds. Billed per page read
+    (``usage.pages_processed``), not per token.
+    """
+
+    name: str = "zerogpu_parse_document"
+    description: str = (
+        "OCR and parse a document -- a PDF, scan, or image (PNG, JPEG, WebP, "
+        "GIF, TIFF, BMP), up to 100 pages, given as an https URL, data URL, or "
+        "base64 -- into clean Markdown, with tables as HTML and formulas as "
+        "LaTeX. For invoices, receipts, contracts, forms, tables, books, and "
+        "reports. Billed per page; a long document can take about 90 seconds."
+    )
+    args_schema: type[ParseDocumentInput] = ParseDocumentInput
+
+    def _run(
+        self,
+        file: str,
+        filename: str | None = None,
+        run_manager: CallbackManagerForToolRun | None = None,
+    ) -> str:
+        return self.client.chat_file(
+            model=MODEL_PARSE_DOCUMENT,
+            file=file,
+            filename=filename,
+            timeout=PARSE_DOCUMENT_TIMEOUT_SECONDS,
+        )
+
+    async def _arun(
+        self,
+        file: str,
+        filename: str | None = None,
+        run_manager: AsyncCallbackManagerForToolRun | None = None,
+    ) -> str:
+        return await self.client.achat_file(
+            model=MODEL_PARSE_DOCUMENT,
+            file=file,
+            filename=filename,
+            timeout=PARSE_DOCUMENT_TIMEOUT_SECONDS,
+        )
+
+
+def _speech_summary(audio: bytes, model: str) -> str:
+    """The short tool content returned alongside a speech artifact."""
+    return f"Generated {len(audio)} bytes of MP3 audio with {model}."
+
+
+class ZeroGPUSynthesizeSpeechTool(_BaseZeroGPUTool):
+    """Speak English text aloud with Resemble AI's Chatterbox Nano.
+
+    Routes to ``chatterbox-nano`` (110M parameters) on ``POST /v1/audio/speech``
+    in its built-in voice, as MP3. Billed per minute of generated audio. The
+    tool returns a short summary as its content and the raw MP3 bytes as its
+    artifact (``ToolMessage.artifact``), so the audio never enters the
+    model's context.
+    """
+
+    name: str = "zerogpu_synthesize_speech"
+    description: str = (
+        "Turn up to 2,000 characters of English text into natural-sounding "
+        "speech (MP3) with Resemble AI's 110M Chatterbox Nano, a fast, "
+        "lightweight text-to-speech model for real-time and high-volume "
+        "voice work. It costs two-thirds as much per minute of audio as "
+        "zerogpu_synthesize_speech_chatterbox. Returns a short summary; the "
+        "audio bytes are attached as the tool message's artifact."
+    )
+    args_schema: type[SpeechInput] = SpeechInput
+    response_format: t.Literal["content", "content_and_artifact"] = (
+        "content_and_artifact"
+    )
+
+    def _run(
+        self,
+        text: str,
+        run_manager: CallbackManagerForToolRun | None = None,
+    ) -> tuple[str, bytes]:
+        audio = self.client.speech(model=MODEL_SPEECH, text=text)
+        return _speech_summary(audio, MODEL_SPEECH), audio
+
+    async def _arun(
+        self,
+        text: str,
+        run_manager: AsyncCallbackManagerForToolRun | None = None,
+    ) -> tuple[str, bytes]:
+        audio = await self.client.aspeech(model=MODEL_SPEECH, text=text)
+        return _speech_summary(audio, MODEL_SPEECH), audio
+
+
+class ZeroGPUSynthesizeSpeechChatterboxTool(_BaseZeroGPUTool):
+    """Speak English text aloud with Resemble AI's Chatterbox.
+
+    Routes to ``chatterbox`` (the original 0.5B ChatterboxTTS) on
+    ``POST /v1/audio/speech`` -- the only endpoint it is routable on -- in its
+    built-in voice, as MP3. Billed per second of generated audio. The tool
+    returns a short summary as its content and the raw MP3 bytes as its
+    artifact (``ToolMessage.artifact``), so the audio never enters the
+    model's context.
+    """
+
+    name: str = "zerogpu_synthesize_speech_chatterbox"
+    description: str = (
+        "Turn up to 2,000 characters of English text into expressive, "
+        "natural-sounding speech (MP3) with Resemble AI's 0.5B Chatterbox "
+        "text-to-speech model. Inline tags such as [dramatic], [sarcastic], "
+        "and [happy] steer delivery. Billed per second of generated audio; "
+        "zerogpu_synthesize_speech is the cheaper, lighter option. "
+        "Returns a short summary; the audio bytes are attached as the tool "
+        "message's artifact."
+    )
+    args_schema: type[SpeechInput] = SpeechInput
+    response_format: t.Literal["content", "content_and_artifact"] = (
+        "content_and_artifact"
+    )
+
+    def _run(
+        self,
+        text: str,
+        run_manager: CallbackManagerForToolRun | None = None,
+    ) -> tuple[str, bytes]:
+        audio = self.client.speech(model=MODEL_SPEECH_CHATTERBOX, text=text)
+        return _speech_summary(audio, MODEL_SPEECH_CHATTERBOX), audio
+
+    async def _arun(
+        self,
+        text: str,
+        run_manager: AsyncCallbackManagerForToolRun | None = None,
+    ) -> tuple[str, bytes]:
+        audio = await self.client.aspeech(model=MODEL_SPEECH_CHATTERBOX, text=text)
+        return _speech_summary(audio, MODEL_SPEECH_CHATTERBOX), audio
+
+
 def _gliner_metadata(
     *,
     usecase: str,
@@ -1323,6 +1550,7 @@ def _gliner_metadata(
 
 #: Every tool class exported by the package, in a stable order.
 ALL_TOOL_CLASSES: list[type[_BaseZeroGPUTool]] = [
+    ZeroGPUChatTool,
     ZeroGPUReasonTool,
     ZeroGPUReasonMultilingualTool,
     ZeroGPUReasonQwenTool,
@@ -1350,8 +1578,12 @@ ALL_TOOL_CLASSES: list[type[_BaseZeroGPUTool]] = [
     ZeroGPUClassifyZeroShotTool,
     ZeroGPUClassifyStructuredTool,
     ZeroGPUDecideTool,
+    ZeroGPUDecideD1Tool,
     ZeroGPUExtractEntitiesTool,
     ZeroGPUExtractPIITool,
     ZeroGPURedactPIITool,
     ZeroGPUExtractJSONTool,
+    ZeroGPUParseDocumentTool,
+    ZeroGPUSynthesizeSpeechTool,
+    ZeroGPUSynthesizeSpeechChatterboxTool,
 ]

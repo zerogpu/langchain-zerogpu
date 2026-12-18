@@ -9,6 +9,7 @@ from langchain_zerogpu.tools import ALL_TOOL_CLASSES
 
 # Model ids as listed in the `model` enum of the ZeroGPU OpenAPI spec.
 EXPECTED_MODELS = {
+    "zerogpu_chat": "deepseek-v4.1-flash",
     "zerogpu_reason": "gpt-oss-120b",
     "zerogpu_reason_multilingual": "qwen3-30b-a3b-fp8",
     "zerogpu_reason_qwen": "qwen3.6-35b-a3b",
@@ -36,10 +37,14 @@ EXPECTED_MODELS = {
     "zerogpu_classify_zero_shot": "deberta-v3-small",
     "zerogpu_classify_structured": "gliner2.5-base-v1",
     "zerogpu_decide": "gliner2.5-decide-v1",
+    "zerogpu_decide_d1": "d1.2",
     "zerogpu_extract_entities": "gliner2.5-base-v1",
     "zerogpu_extract_pii": "gliner2.5-multi-v1",
     "zerogpu_redact_pii": "gliner2.5-multi-v1",
     "zerogpu_extract_json": "gliner2.5-base-v1",
+    "zerogpu_parse_document": "unlimited-ocr",
+    "zerogpu_synthesize_speech": "chatterbox-nano",
+    "zerogpu_synthesize_speech_chatterbox": "chatterbox",
 }
 
 
@@ -53,6 +58,7 @@ def test_every_tool_has_a_pinned_model() -> None:
 def test_model_constants_match_the_api_spec() -> None:
     from langchain_zerogpu import tools
 
+    assert tools.MODEL_CHAT == EXPECTED_MODELS["zerogpu_chat"]
     assert tools.MODEL_REASON == EXPECTED_MODELS["zerogpu_reason"]
     assert (
         tools.MODEL_REASON_MULTILINGUAL
@@ -86,4 +92,11 @@ def test_model_constants_match_the_api_spec() -> None:
     assert tools.MODEL_ZERO_SHOT == EXPECTED_MODELS["zerogpu_classify_zero_shot"]
     assert tools.MODEL_GLINER == EXPECTED_MODELS["zerogpu_classify_structured"]
     assert tools.MODEL_DECIDE == EXPECTED_MODELS["zerogpu_decide"]
+    assert tools.MODEL_DECIDE_D1 == EXPECTED_MODELS["zerogpu_decide_d1"]
     assert tools.MODEL_PII == EXPECTED_MODELS["zerogpu_extract_pii"]
+    assert tools.MODEL_PARSE_DOCUMENT == EXPECTED_MODELS["zerogpu_parse_document"]
+    assert tools.MODEL_SPEECH == EXPECTED_MODELS["zerogpu_synthesize_speech"]
+    assert (
+        tools.MODEL_SPEECH_CHATTERBOX
+        == EXPECTED_MODELS["zerogpu_synthesize_speech_chatterbox"]
+    )

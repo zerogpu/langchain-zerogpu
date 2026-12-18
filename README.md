@@ -19,7 +19,8 @@ This package exposes those models as first-class LangChain
 [`BaseTool`](https://python.langchain.com/docs/concepts/tools/) subclasses, so
 any LangChain agent — including `create_agent` and LangGraph graphs — can offload
 these repeatable NLP tasks (classification, summarization, moderation, routing
-decisions, signal / entity / JSON extraction, PII redaction, and chat) to
+decisions, signal / entity / JSON extraction, PII redaction, document
+parsing, text-to-speech, and chat) to
 ZeroGPU instead of
 spending frontier-model tokens — plus larger open-weight models for the calls
 that do need reasoning headroom.
@@ -58,6 +59,7 @@ The API key is stored as a `pydantic.SecretStr` and is never logged.
 
 | Tool class | ZeroGPU model | Purpose |
 | --- | --- | --- |
+| `ZeroGPUChatTool` | `deepseek-v4.1-flash` | Default chat model and fallback, 1M context |
 | `ZeroGPUReasonTool` | `gpt-oss-120b` | Heavier reasoning, 131K context |
 | `ZeroGPUReasonMultilingualTool` | `qwen3-30b-a3b-fp8` | Reasoning across 100+ languages |
 | `ZeroGPUReasonQwenTool` | `qwen3.6-35b-a3b` | Fast 35B MoE reasoning, 16K context |
@@ -85,10 +87,14 @@ The API key is stored as a `pydantic.SecretStr` and is never logged.
 | `ZeroGPUClassifyZeroShotTool` | `deberta-v3-small` | Zero-shot vs. custom labels |
 | `ZeroGPUClassifyStructuredTool` | `gliner2.5-base-v1` | Multi-axis schema classification |
 | `ZeroGPUDecideTool` | `gliner2.5-decide-v1` | Zero-shot decisions and routing |
+| `ZeroGPUDecideD1Tool` | `d1.2` | Named yes/no, choice and score questions via `/v1/systemone` |
 | `ZeroGPUExtractEntitiesTool` | `gliner2.5-base-v1` | Custom-label NER |
 | `ZeroGPUExtractPIITool` | `gliner2.5-multi-v1` | Extract PII entities (JSON) |
 | `ZeroGPURedactPIITool` | `gliner2.5-multi-v1` | Mask PII inline with `[LABEL]` |
 | `ZeroGPUExtractJSONTool` | `gliner2.5-base-v1` | Schema-driven JSON extraction |
+| `ZeroGPUParseDocumentTool` | `unlimited-ocr` | PDF / scan / image to Markdown, billed per page |
+| `ZeroGPUSynthesizeSpeechTool` | `chatterbox-nano` | Fast, lightweight text to speech (MP3 artifact) |
+| `ZeroGPUSynthesizeSpeechChatterboxTool` | `chatterbox` | Text to speech (MP3 returned as the tool artifact) |
 
 ## Quick start
 
@@ -111,7 +117,7 @@ result = await tool.ainvoke({"text": "...", "labels": ["a", "b"]})
 
 ## Bind the tools to an agent
 
-Use the toolkit to get all 31 tools — wired to a single shared client — and
+Use the toolkit to get all 36 tools — wired to a single shared client — and
 bind them to an agent:
 
 ```python

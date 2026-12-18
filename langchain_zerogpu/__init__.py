@@ -8,9 +8,10 @@ frontier-model workflows.
 
 This package exposes the ZeroGPU task models -- chat, reasoning, moderation,
 summarization, classification, routing decisions, signal / entity / JSON
-extraction, and PII extraction / redaction -- as first-class LangChain
+extraction, PII extraction / redaction, document parsing (OCR), and
+text-to-speech -- as first-class LangChain
 :class:`~langchain_core.tools.BaseTool` subclasses, plus a
-:class:`ZeroGPUToolkit` that bundles all 31 behind a single shared
+:class:`ZeroGPUToolkit` that bundles all 36 behind a single shared
 client.
 """
 
@@ -21,11 +22,13 @@ from importlib.metadata import PackageNotFoundError, version
 from langchain_zerogpu._client import ZeroGPUAuthError, ZeroGPUClient, ZeroGPUError
 from langchain_zerogpu.toolkit import ZeroGPUToolkit
 from langchain_zerogpu.tools import (
+    ZeroGPUChatTool,
     ZeroGPUClassifyDomainTool,
     ZeroGPUClassifyIABEnrichedTool,
     ZeroGPUClassifyIABTool,
     ZeroGPUClassifyStructuredTool,
     ZeroGPUClassifyZeroShotTool,
+    ZeroGPUDecideD1Tool,
     ZeroGPUDecideTool,
     ZeroGPUDecideToolsTool,
     ZeroGPUExtractEntitiesTool,
@@ -33,6 +36,7 @@ from langchain_zerogpu.tools import (
     ZeroGPUExtractPIITool,
     ZeroGPUExtractSignalsTool,
     ZeroGPUModerateTool,
+    ZeroGPUParseDocumentTool,
     ZeroGPUReasonBonsaiTool,
     ZeroGPUReasonDeepseek1017Tool,
     ZeroGPUReasonDeepseekTool,
@@ -52,6 +56,8 @@ from langchain_zerogpu.tools import (
     ZeroGPUSummarize3BTool,
     ZeroGPUSummarize20BTool,
     ZeroGPUSummarizeTool,
+    ZeroGPUSynthesizeSpeechChatterboxTool,
+    ZeroGPUSynthesizeSpeechTool,
 )
 
 try:
@@ -63,6 +69,7 @@ except PackageNotFoundError:  # pragma: no cover - running from a source tree
     __version__ = "0.0.0"
 
 __all__ = [
+    "ZeroGPUChatTool",
     "ZeroGPUReasonTool",
     "ZeroGPUReasonMultilingualTool",
     "ZeroGPUReasonQwenTool",
@@ -90,10 +97,14 @@ __all__ = [
     "ZeroGPUClassifyZeroShotTool",
     "ZeroGPUClassifyStructuredTool",
     "ZeroGPUDecideTool",
+    "ZeroGPUDecideD1Tool",
     "ZeroGPUExtractEntitiesTool",
     "ZeroGPUExtractPIITool",
     "ZeroGPURedactPIITool",
     "ZeroGPUExtractJSONTool",
+    "ZeroGPUParseDocumentTool",
+    "ZeroGPUSynthesizeSpeechTool",
+    "ZeroGPUSynthesizeSpeechChatterboxTool",
     "ZeroGPUToolkit",
     "ZeroGPUClient",
     "ZeroGPUAuthError",

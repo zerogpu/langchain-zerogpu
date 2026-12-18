@@ -5,19 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.4.0] - 2026-12-17
+## [1.4.0] - 2026-12-18
 
 Model catalog sync. The ZeroGPU API no longer serves the two LFM2.5 nano chat
-models, so `ZeroGPUChatTool` and `ZeroGPUChatThinkingTool` — which failed on
-every call — are gone. Seven models the API has added since the last sync now
-have tools: a pinned DeepSeek V4.1 Flash snapshot, Xiaomi's MiMo-V2.6-Flash,
-Thinking Machines Lab's Inkling 2 Mini, PrismML's Bonsai 2, two Gemma 4 models,
-and `gpt-oss-20b` as a summarizer. Several cost comparisons that agents route
-on no longer held and have been corrected. Tool names and outputs are unchanged
-apart from the notes below.
+models. `ZeroGPUChatTool` stays as the general chat entry point and now calls
+`deepseek-v4.1-flash`, and `ZeroGPUChatThinkingTool` is gone. The client
+learns three endpoints the SDK does not model — `/v1/systemone`,
+`/v1/audio/speech`, and file content parts on Chat Completions — so the package
+now covers the `d1.2` decision model, `unlimited-ocr` document parsing, and
+Chatterbox text-to-speech, alongside seven new chat and summarization models.
+Several cost comparisons that agents route on no longer held and have been
+corrected. Tool names and outputs are unchanged apart from the notes below.
 
 ### Added
 
+- `ZeroGPUDecideD1Tool` (`zerogpu_decide_d1`) calls `d1.2` on
+  `POST /v1/systemone`, the only endpoint it serves. Send the content as
+  `state` (a string, object, or array) with 1 to 16 named `questions` — `noul`
+  (yes/no), `choice`, or `score` — and get calibrated answers back under each
+  question's name. No text is generated, so only input is billed.
+- `ZeroGPUParseDocumentTool` (`zerogpu_parse_document`) calls
+  `unlimited-ocr` to turn a PDF, scan, or image (PNG, JPEG, WebP, GIF, TIFF,
+  BMP; up to 100 pages; an https URL, data URL, or base64) into Markdown, with
+  tables as HTML and formulas as LaTeX. The document is sent as a `file`
+  content part, with a 100-second timeout for this call only, and is billed at
+  $0.001 per page.
+- `ZeroGPUSynthesizeSpeechTool` (`zerogpu_synthesize_speech`) and
+  `ZeroGPUSynthesizeSpeechChatterboxTool`
+  (`zerogpu_synthesize_speech_chatterbox`) call `chatterbox-nano` (110M) and
+  `chatterbox` (0.5B) on `POST /v1/audio/speech`. Each returns a short summary
+  as the tool content and the MP3 bytes as `ToolMessage.artifact`, so the audio
+  never enters the model's context.
 - `ZeroGPUReasonDeepseek1017Tool` (`zerogpu_reason_deepseek_1017`) calls
   `deepseek-v4.1-flash-1017`, a pinned snapshot of DeepSeek V4.1 Flash so
   outputs stay stable, with the same 1M-token context and price per token as
@@ -45,6 +63,10 @@ apart from the notes below.
 
 ### Changed
 
+- `ZeroGPUChatTool` now calls `deepseek-v4.1-flash` (1M-token context,
+  function calling) on Chat Completions. The API no longer serves
+  `LFM2.5-1.2B-Instruct`, so the tool failed on every call; it stays as the
+  general chat entry point and the fallback when no task-specific tool fits.
 - `ZeroGPUReasonDeepseekTool`: its description said `deepseek-v4.1-flash`
   costs about three times as much per input token and three and a half times as
   much per output token as `glm-5.3-flash`. It now costs the same per input
@@ -54,18 +76,18 @@ apart from the notes below.
   1M-token context. `inkling-2-mini` is now cheaper per token at the same
   context, and the description points agents at `ZeroGPUReasonInklingTool`.
 - `ZeroGPUReasonTool` and `ZeroGPUReasonGPTNanoTool`: their descriptions
-  pointed agents at the removed nano chat tools. `ZeroGPUReasonTool` now
-  points at `ZeroGPUReasonInklingTool` for simple prompts, and
-  `ZeroGPUReasonGPTNanoTool` points only at the purpose-built classifiers.
+  pointed agents at the nano chat tools. `ZeroGPUReasonTool` now points at
+  `ZeroGPUReasonInklingTool` for simple prompts, and `ZeroGPUReasonGPTNanoTool`
+  points only at the purpose-built classifiers.
 
 ### Removed
 
-- `ZeroGPUChatTool` (`zerogpu_chat`) and `ZeroGPUChatThinkingTool`
-  (`zerogpu_chat_thinking`). The ZeroGPU API no longer serves
-  `LFM2.5-1.2B-Instruct` or `LFM2.5-1.2B-Thinking`, so both tools failed on
-  every call. Remove them from your imports; `ZeroGPUReasonInklingTool` is the
-  cheapest chat-capable replacement. With the seven tools added above, the
-  toolkit now returns thirty-one tools instead of twenty-six.
+- `ZeroGPUChatThinkingTool` (`zerogpu_chat_thinking`). The ZeroGPU API no
+  longer serves `LFM2.5-1.2B-Thinking`, so the tool failed on every call.
+  Remove it from your imports. Models that reason, such as `gpt-oss-120b`
+  (`ZeroGPUReasonTool`), return their trace separately from the answer. With
+  the tools added above, the toolkit now returns thirty-six tools instead of
+  twenty-six.
 
 ## [1.3.0] - 2026-10-29
 

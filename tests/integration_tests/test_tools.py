@@ -12,11 +12,13 @@ from langchain_core.tools import BaseTool
 from langchain_tests.integration_tests import ToolsIntegrationTests
 
 from langchain_zerogpu import (
+    ZeroGPUChatTool,
     ZeroGPUClassifyDomainTool,
     ZeroGPUClassifyIABEnrichedTool,
     ZeroGPUClassifyIABTool,
     ZeroGPUClassifyStructuredTool,
     ZeroGPUClassifyZeroShotTool,
+    ZeroGPUDecideD1Tool,
     ZeroGPUDecideTool,
     ZeroGPUDecideToolsTool,
     ZeroGPUExtractEntitiesTool,
@@ -24,6 +26,7 @@ from langchain_zerogpu import (
     ZeroGPUExtractPIITool,
     ZeroGPUExtractSignalsTool,
     ZeroGPUModerateTool,
+    ZeroGPUParseDocumentTool,
     ZeroGPUReasonBonsaiTool,
     ZeroGPUReasonDeepseek1017Tool,
     ZeroGPUReasonDeepseekTool,
@@ -43,12 +46,24 @@ from langchain_zerogpu import (
     ZeroGPUSummarize3BTool,
     ZeroGPUSummarize20BTool,
     ZeroGPUSummarizeTool,
+    ZeroGPUSynthesizeSpeechChatterboxTool,
+    ZeroGPUSynthesizeSpeechTool,
 )
 
 pytestmark = pytest.mark.skipif(
     not (os.environ.get("ZEROGPU_API_KEY") and os.environ.get("ZEROGPU_PROJECT_ID")),
     reason="ZEROGPU_API_KEY and ZEROGPU_PROJECT_ID required for integration tests",
 )
+
+
+class TestZeroGPUChatToolIntegration(ToolsIntegrationTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUChatTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Say hello in one word."}
 
 
 class TestZeroGPUReasonToolIntegration(ToolsIntegrationTests):
@@ -354,6 +369,25 @@ class TestZeroGPUDecideToolIntegration(ToolsIntegrationTests):
         }
 
 
+class TestZeroGPUDecideD1ToolIntegration(ToolsIntegrationTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUDecideD1Tool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {
+            "state": "I was charged twice for my October subscription.",
+            "questions": {
+                "refund": {"type": "noul", "instructions": "Is this a refund request?"},
+                "category": {
+                    "type": "choice",
+                    "criteria": {"billing": None, "technical": None, "account": None},
+                },
+            },
+        }
+
+
 class TestZeroGPUExtractEntitiesToolIntegration(ToolsIntegrationTests):
     @property
     def tool_constructor(self) -> type[BaseTool]:
@@ -404,3 +438,39 @@ class TestZeroGPUExtractJSONToolIntegration(ToolsIntegrationTests):
                 ]
             },
         }
+
+
+class TestZeroGPUParseDocumentToolIntegration(ToolsIntegrationTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUParseDocumentTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {
+            "file": (
+                "https://huggingface.co/baidu/Unlimited-OCR/resolve/"
+                "8249d20b2822a7d8a4c22c8d8c9069b5ac36bda3/Unlimited-OCR.pdf"
+            ),
+            "filename": "Unlimited-OCR.pdf",
+        }
+
+
+class TestZeroGPUSynthesizeSpeechToolIntegration(ToolsIntegrationTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUSynthesizeSpeechTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Hello from ZeroGPU."}
+
+
+class TestZeroGPUSynthesizeSpeechChatterboxToolIntegration(ToolsIntegrationTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUSynthesizeSpeechChatterboxTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "[happy] I run on the edge."}
