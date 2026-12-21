@@ -9,10 +9,10 @@ _PARAMS = {
 }
 
 
-def test_get_tools_returns_thirty_six_tools() -> None:
+def test_get_tools_returns_thirty_seven_tools() -> None:
     toolkit = ZeroGPUToolkit(**_PARAMS)
     tools = toolkit.get_tools()
-    assert len(tools) == 36
+    assert len(tools) == 37
     assert {type(tool) for tool in tools} == set(ALL_TOOL_CLASSES)
 
 

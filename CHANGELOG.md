@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-21
+
+Model catalog sync: the ZeroGPU API now serves `deepseek-v4.1-flash-1214`,
+DeepSeek's December 14 update of V4.1 Flash, and the package gains a tool for
+it. Tool names and outputs are unchanged apart from the notes below.
+
+### Added
+
+- `ZeroGPUReasonDeepseek1214Tool` (`zerogpu_reason_deepseek_1214`) calls
+  `deepseek-v4.1-flash-1214`, a pinned snapshot of DeepSeek V4.1 Flash updated
+  for coding agents and computer use, with the same 1M-token context and price
+  per token as `ZeroGPUReasonDeepseekTool`. The toolkit now returns
+  thirty-seven tools instead of thirty-six.
+
 ## [1.4.0] - 2026-12-18
 
 Model catalog sync. The ZeroGPU API no longer serves the two LFM2.5 nano chat
@@ -451,6 +465,7 @@ releases whose notes come straight from this changelog.
 - Clear error messages for authentication (401), access (403), rate-limit
   (429), server (5xx), and network failures.
 
+[1.5.0]: https://github.com/zerogpu/langchain-zerogpu/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/zerogpu/langchain-zerogpu/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/zerogpu/langchain-zerogpu/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/zerogpu/langchain-zerogpu/compare/v1.1.0...v1.2.0
