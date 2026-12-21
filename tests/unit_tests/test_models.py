@@ -16,6 +16,7 @@ EXPECTED_MODELS = {
     "zerogpu_reason_glm": "glm-5.3-flash",
     "zerogpu_reason_deepseek": "deepseek-v4.1-flash",
     "zerogpu_reason_deepseek_1017": "deepseek-v4.1-flash-1017",
+    "zerogpu_reason_deepseek_1214": "deepseek-v4.1-flash-1214",
     "zerogpu_reason_mimo": "mimo-v2.6-flash",
     "zerogpu_reason_inkling": "inkling-2-mini",
     "zerogpu_reason_bonsai": "ternary-bonsai-2-27b",
@@ -70,6 +71,10 @@ def test_model_constants_match_the_api_spec() -> None:
     assert (
         tools.MODEL_REASON_DEEPSEEK_1017
         == EXPECTED_MODELS["zerogpu_reason_deepseek_1017"]
+    )
+    assert (
+        tools.MODEL_REASON_DEEPSEEK_1214
+        == EXPECTED_MODELS["zerogpu_reason_deepseek_1214"]
     )
     assert tools.MODEL_REASON_MIMO == EXPECTED_MODELS["zerogpu_reason_mimo"]
     assert tools.MODEL_REASON_INKLING == EXPECTED_MODELS["zerogpu_reason_inkling"]

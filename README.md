@@ -66,6 +66,7 @@ The API key is stored as a `pydantic.SecretStr` and is never logged.
 | `ZeroGPUReasonGLMTool` | `glm-5.3-flash` | Coding and agentic work, 1M context |
 | `ZeroGPUReasonDeepseekTool` | `deepseek-v4.1-flash` | DeepSeek V4.1 Flash reasoning, 1M context |
 | `ZeroGPUReasonDeepseek1017Tool` | `deepseek-v4.1-flash-1017` | Pinned DeepSeek V4.1 Flash snapshot, 1M context |
+| `ZeroGPUReasonDeepseek1214Tool` | `deepseek-v4.1-flash-1214` | Pinned V4.1 Flash update for coding agents, 1M context |
 | `ZeroGPUReasonMimoTool` | `mimo-v2.6-flash` | Xiaomi MiMo-V2.6-Flash, 309B, 1M context |
 | `ZeroGPUReasonInklingTool` | `inkling-2-mini` | Cheapest reasoning tool, MoE, 1M context |
 | `ZeroGPUReasonBonsaiTool` | `ternary-bonsai-2-27b` | 27B reasoning for coding and math, 262K context |
@@ -117,7 +118,7 @@ result = await tool.ainvoke({"text": "...", "labels": ["a", "b"]})
 
 ## Bind the tools to an agent
 
-Use the toolkit to get all 36 tools — wired to a single shared client — and
+Use the toolkit to get all 37 tools — wired to a single shared client — and
 bind them to an agent:
 
 ```python

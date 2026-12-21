@@ -3,7 +3,7 @@
 Each tool routes a single text-in / structured-out task to a purpose-built
 small or nano ZeroGPU language model through the official ``zerogpu-api`` SDK --
 the repeatable, high-volume work frontier models shouldn't run, at ~10x lower
-latency and 50%+ lower cost. All 36 tools share the same
+latency and 50%+ lower cost. All 37 tools share the same
 credential-resolution and error-handling behaviour via
 :class:`~langchain_zerogpu._client.ZeroGPUClient`.
 
@@ -48,6 +48,7 @@ MODEL_REASON_QWEN = "qwen3.6-35b-a3b"
 MODEL_REASON_GLM = "glm-5.3-flash"
 MODEL_REASON_DEEPSEEK = "deepseek-v4.1-flash"
 MODEL_REASON_DEEPSEEK_1017 = "deepseek-v4.1-flash-1017"
+MODEL_REASON_DEEPSEEK_1214 = "deepseek-v4.1-flash-1214"
 MODEL_REASON_MIMO = "mimo-v2.6-flash"
 MODEL_REASON_INKLING = "inkling-2-mini"
 MODEL_REASON_BONSAI = "ternary-bonsai-2-27b"
@@ -522,6 +523,47 @@ class ZeroGPUReasonDeepseek1017Tool(_BaseZeroGPUTool):
     ) -> str:
         return await self.client.achat(
             model=MODEL_REASON_DEEPSEEK_1017, text=text, system=system
+        )
+
+
+class ZeroGPUReasonDeepseek1214Tool(_BaseZeroGPUTool):
+    """Reasoning answer from DeepSeek's December 14 update of V4.1 Flash.
+
+    Routes to ``deepseek-v4.1-flash-1214`` (the 1214 snapshot of
+    ``deepseek-v4.1-flash``, an update for coding agents and computer use,
+    1,048,576-token context), pinned so outputs stay stable. Sent over the Chat
+    Completions endpoint, like ``ZeroGPUReasonDeepseekTool``.
+    """
+
+    name: str = "zerogpu_reason_deepseek_1214"
+    description: str = (
+        "Answer a chat, coding, or agentic prompt using DeepSeek's pinned "
+        "December 14 (1214) update of V4.1 Flash, aimed at coding agents and "
+        "computer use, so outputs stay stable over time -- the same 1M-token "
+        "context window as zerogpu_reason_deepseek, at the same price per "
+        "token. Prefer it over zerogpu_reason_deepseek_1017 for coding-agent "
+        "work when reproducible outputs matter."
+    )
+    args_schema: type[ChatInput] = ChatInput
+
+    def _run(
+        self,
+        text: str,
+        system: str | None = None,
+        run_manager: CallbackManagerForToolRun | None = None,
+    ) -> str:
+        return self.client.chat(
+            model=MODEL_REASON_DEEPSEEK_1214, text=text, system=system
+        )
+
+    async def _arun(
+        self,
+        text: str,
+        system: str | None = None,
+        run_manager: AsyncCallbackManagerForToolRun | None = None,
+    ) -> str:
+        return await self.client.achat(
+            model=MODEL_REASON_DEEPSEEK_1214, text=text, system=system
         )
 
 
@@ -1557,6 +1599,7 @@ ALL_TOOL_CLASSES: list[type[_BaseZeroGPUTool]] = [
     ZeroGPUReasonGLMTool,
     ZeroGPUReasonDeepseekTool,
     ZeroGPUReasonDeepseek1017Tool,
+    ZeroGPUReasonDeepseek1214Tool,
     ZeroGPUReasonMimoTool,
     ZeroGPUReasonInklingTool,
     ZeroGPUReasonBonsaiTool,

@@ -27,6 +27,7 @@ from langchain_zerogpu import (
     ZeroGPUParseDocumentTool,
     ZeroGPUReasonBonsaiTool,
     ZeroGPUReasonDeepseek1017Tool,
+    ZeroGPUReasonDeepseek1214Tool,
     ZeroGPUReasonDeepseekTool,
     ZeroGPUReasonGemma26BTool,
     ZeroGPUReasonGemmaTool,
@@ -126,6 +127,16 @@ class TestZeroGPUReasonDeepseek1017ToolUnit(_ZeroGPUToolUnitTests):
     @property
     def tool_constructor(self) -> type[BaseTool]:
         return ZeroGPUReasonDeepseek1017Tool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Explain latency versus throughput in two sentences."}
+
+
+class TestZeroGPUReasonDeepseek1214ToolUnit(_ZeroGPUToolUnitTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonDeepseek1214Tool
 
     @property
     def tool_invoke_params_example(self) -> dict[str, Any]:
