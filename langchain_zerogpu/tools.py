@@ -3,7 +3,7 @@
 Each tool routes a single text-in / structured-out task to a purpose-built
 small or nano ZeroGPU language model through the official ``zerogpu-api`` SDK --
 the repeatable, high-volume work frontier models shouldn't run, at ~10x lower
-latency and 50%+ lower cost. All 37 tools share the same
+latency and 50%+ lower cost. All 38 tools share the same
 credential-resolution and error-handling behaviour via
 :class:`~langchain_zerogpu._client.ZeroGPUClient`.
 
@@ -58,6 +58,7 @@ MODEL_REASON_GPT_LUNA = "gpt-5.6-luna"
 MODEL_REASON_GPT6_LUNA = "gpt-6-luna"
 MODEL_REASON_GPT_MINI = "gpt-4.1-mini"
 MODEL_REASON_GPT_NANO = "gpt-5.4-nano"
+MODEL_REASON_ERGO = "ergo-1.0"
 MODEL_MODERATE = "llama-guard-4-12b"
 MODEL_SUMMARIZE = "llama-3.1-8b-instruct-fast"
 MODEL_SUMMARIZE_3B = "llama-3.2-3b-instruct-fast"
@@ -424,9 +425,9 @@ class ZeroGPUReasonGPTMiniTool(_BaseZeroGPUTool):
         "Answer a prompt that leans on instruction following and tool calling "
         "-- coding, chat, RAG, summarization, translation -- with OpenAI's "
         "GPT-4.1 mini, which supports function calling and structured outputs "
-        "across a 1M-token context at low latency. It is the priciest tool "
-        "here per token, so prefer zerogpu_reason_glm for large inputs that "
-        "do not need it."
+        "across a 1M-token context at low latency. Only zerogpu_reason_ergo "
+        "costs more per token, so prefer zerogpu_reason_glm for large inputs "
+        "that do not need it."
     )
     args_schema: type[ChatInput] = ChatInput
 
@@ -482,6 +483,44 @@ class ZeroGPUReasonGPTNanoTool(_BaseZeroGPUTool):
     ) -> str:
         return await self.client.achat(
             model=MODEL_REASON_GPT_NANO, text=text, system=system
+        )
+
+
+class ZeroGPUReasonErgoTool(_BaseZeroGPUTool):
+    """Reasoning answer from Amazon's open-weight Ergo.
+
+    Routes to ``ergo-1.0`` (1.1T-parameter mixture of experts, 55B active,
+    1,048,576-token context). Always reasons. Sent over the Chat Completions
+    endpoint, like the other reasoning tools.
+    """
+
+    name: str = "zerogpu_reason_ergo"
+    description: str = (
+        "Answer a long-horizon agentic or software-engineering prompt with "
+        "Amazon's Ergo, an open-weight mixture-of-experts model (55B of 1.1T "
+        "parameters active) that always reasons, over a 1M-token context. It "
+        "is the priciest tool here per token -- 2.5x zerogpu_reason_gpt_mini "
+        "per input token and nearly twice per output token -- so prefer "
+        "zerogpu_reason_glm for large inputs that do not need it."
+    )
+    args_schema: type[ChatInput] = ChatInput
+
+    def _run(
+        self,
+        text: str,
+        system: str | None = None,
+        run_manager: CallbackManagerForToolRun | None = None,
+    ) -> str:
+        return self.client.chat(model=MODEL_REASON_ERGO, text=text, system=system)
+
+    async def _arun(
+        self,
+        text: str,
+        system: str | None = None,
+        run_manager: AsyncCallbackManagerForToolRun | None = None,
+    ) -> str:
+        return await self.client.achat(
+            model=MODEL_REASON_ERGO, text=text, system=system
         )
 
 
@@ -1609,6 +1648,7 @@ ALL_TOOL_CLASSES: list[type[_BaseZeroGPUTool]] = [
     ZeroGPUReasonGPT6LunaTool,
     ZeroGPUReasonGPTMiniTool,
     ZeroGPUReasonGPTNanoTool,
+    ZeroGPUReasonErgoTool,
     ZeroGPUModerateTool,
     ZeroGPUSummarizeTool,
     ZeroGPUSummarize3BTool,

@@ -76,6 +76,7 @@ The API key is stored as a `pydantic.SecretStr` and is never logged.
 | `ZeroGPUReasonGPT6LunaTool` | `gpt-6-luna` | Most efficient GPT-6, 272K context |
 | `ZeroGPUReasonGPTMiniTool` | `gpt-4.1-mini` | GPT-4.1 mini, 1M context |
 | `ZeroGPUReasonGPTNanoTool` | `gpt-5.4-nano` | Cost-efficient GPT-5.4, 400K context |
+| `ZeroGPUReasonErgoTool` | `ergo-1.0` | Amazon Ergo, always reasons, MoE, 1M context |
 | `ZeroGPUModerateTool` | `llama-guard-4-12b` | Safe / unsafe moderation verdict, 160K context |
 | `ZeroGPUSummarizeTool` | `llama-3.1-8b-instruct-fast` | Condense a passage |
 | `ZeroGPUSummarize3BTool` | `llama-3.2-3b-instruct-fast` | Condense a passage with a cheaper 3B model |
@@ -118,7 +119,7 @@ result = await tool.ainvoke({"text": "...", "labels": ["a", "b"]})
 
 ## Bind the tools to an agent
 
-Use the toolkit to get all 37 tools — wired to a single shared client — and
+Use the toolkit to get all 38 tools — wired to a single shared client — and
 bind them to an agent:
 
 ```python

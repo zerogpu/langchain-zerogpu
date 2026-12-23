@@ -31,6 +31,7 @@ from langchain_zerogpu import (
     ZeroGPUReasonDeepseek1017Tool,
     ZeroGPUReasonDeepseek1214Tool,
     ZeroGPUReasonDeepseekTool,
+    ZeroGPUReasonErgoTool,
     ZeroGPUReasonGemma26BTool,
     ZeroGPUReasonGemmaTool,
     ZeroGPUReasonGLMTool,
@@ -221,6 +222,16 @@ class TestZeroGPUReasonGPTNanoToolIntegration(ToolsIntegrationTests):
     @property
     def tool_constructor(self) -> type[BaseTool]:
         return ZeroGPUReasonGPTNanoTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict[str, Any]:
+        return {"text": "Route this ticket to billing, support, or sales. One word."}
+
+
+class TestZeroGPUReasonErgoToolIntegration(ToolsIntegrationTests):
+    @property
+    def tool_constructor(self) -> type[BaseTool]:
+        return ZeroGPUReasonErgoTool
 
     @property
     def tool_invoke_params_example(self) -> dict[str, Any]:

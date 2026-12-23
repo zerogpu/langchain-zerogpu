@@ -11,7 +11,7 @@ summarization, classification, routing decisions, signal / entity / JSON
 extraction, PII extraction / redaction, document parsing (OCR), and
 text-to-speech -- as first-class LangChain
 :class:`~langchain_core.tools.BaseTool` subclasses, plus a
-:class:`ZeroGPUToolkit` that bundles all 37 behind a single shared
+:class:`ZeroGPUToolkit` that bundles all 38 behind a single shared
 client.
 """
 
@@ -41,6 +41,7 @@ from langchain_zerogpu.tools import (
     ZeroGPUReasonDeepseek1017Tool,
     ZeroGPUReasonDeepseek1214Tool,
     ZeroGPUReasonDeepseekTool,
+    ZeroGPUReasonErgoTool,
     ZeroGPUReasonGemma26BTool,
     ZeroGPUReasonGemmaTool,
     ZeroGPUReasonGLMTool,
@@ -87,6 +88,7 @@ __all__ = [
     "ZeroGPUReasonGPT6LunaTool",
     "ZeroGPUReasonGPTMiniTool",
     "ZeroGPUReasonGPTNanoTool",
+    "ZeroGPUReasonErgoTool",
     "ZeroGPUModerateTool",
     "ZeroGPUSummarizeTool",
     "ZeroGPUSummarize3BTool",

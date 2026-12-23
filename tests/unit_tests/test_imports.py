@@ -20,6 +20,7 @@ EXPECTED = [
     "ZeroGPUReasonGPT6LunaTool",
     "ZeroGPUReasonGPTMiniTool",
     "ZeroGPUReasonGPTNanoTool",
+    "ZeroGPUReasonErgoTool",
     "ZeroGPUModerateTool",
     "ZeroGPUSummarizeTool",
     "ZeroGPUSummarize3BTool",
@@ -53,7 +54,7 @@ def test_all_tool_classes_importable() -> None:
     import langchain_zerogpu as pkg
 
     tool_names = [name for name in EXPECTED if name != "ZeroGPUToolkit"]
-    assert len(tool_names) == 37
+    assert len(tool_names) == 38
     for name in tool_names:
         assert hasattr(pkg, name), f"{name} not importable from package root"
 
