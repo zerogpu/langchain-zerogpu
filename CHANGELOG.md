@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-23
+
+Model catalog sync: the ZeroGPU API now serves `ergo-1.0`, Amazon's open-weight
+Ergo, and the package gains a tool for it. Because Ergo now costs the most per
+token, `ZeroGPUReasonGPTMiniTool` no longer calls itself the priciest tool.
+Tool names and outputs are unchanged apart from the notes below.
+
+### Added
+
+- `ZeroGPUReasonErgoTool` (`zerogpu_reason_ergo`) calls `ergo-1.0`, an
+  open-weight 1.1T-parameter mixture-of-experts model (55B active) for
+  long-horizon agentic and software work that always reasons, with a 1M-token
+  context. It is the priciest reasoning tool per token. The toolkit now
+  returns thirty-eight tools instead of thirty-seven.
+
+### Changed
+
+- `ZeroGPUReasonGPTMiniTool`: its description said it was the priciest tool
+  per token; `zerogpu_reason_ergo` now costs more, so it says only that tool
+  costs more. The advice to prefer `zerogpu_reason_glm` for large inputs is
+  unchanged.
+
 ## [1.5.0] - 2026-12-21
 
 Model catalog sync: the ZeroGPU API now serves `deepseek-v4.1-flash-1214`,
@@ -465,6 +487,7 @@ releases whose notes come straight from this changelog.
 - Clear error messages for authentication (401), access (403), rate-limit
   (429), server (5xx), and network failures.
 
+[1.6.0]: https://github.com/zerogpu/langchain-zerogpu/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/zerogpu/langchain-zerogpu/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/zerogpu/langchain-zerogpu/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/zerogpu/langchain-zerogpu/compare/v1.2.0...v1.3.0

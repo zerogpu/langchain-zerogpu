@@ -26,6 +26,7 @@ EXPECTED_MODELS = {
     "zerogpu_reason_gpt6_luna": "gpt-6-luna",
     "zerogpu_reason_gpt_mini": "gpt-4.1-mini",
     "zerogpu_reason_gpt_nano": "gpt-5.4-nano",
+    "zerogpu_reason_ergo": "ergo-1.0",
     "zerogpu_moderate": "llama-guard-4-12b",
     "zerogpu_summarize": "llama-3.1-8b-instruct-fast",
     "zerogpu_summarize_3b": "llama-3.2-3b-instruct-fast",
@@ -85,6 +86,7 @@ def test_model_constants_match_the_api_spec() -> None:
     assert tools.MODEL_REASON_GPT6_LUNA == EXPECTED_MODELS["zerogpu_reason_gpt6_luna"]
     assert tools.MODEL_REASON_GPT_MINI == EXPECTED_MODELS["zerogpu_reason_gpt_mini"]
     assert tools.MODEL_REASON_GPT_NANO == EXPECTED_MODELS["zerogpu_reason_gpt_nano"]
+    assert tools.MODEL_REASON_ERGO == EXPECTED_MODELS["zerogpu_reason_ergo"]
     assert tools.MODEL_MODERATE == EXPECTED_MODELS["zerogpu_moderate"]
     assert tools.MODEL_SUMMARIZE == EXPECTED_MODELS["zerogpu_summarize"]
     assert tools.MODEL_SUMMARIZE_3B == EXPECTED_MODELS["zerogpu_summarize_3b"]
